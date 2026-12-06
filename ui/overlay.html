@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="smokyFire" data-mode="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none';">
+  <title>KittenReader HUD</title>
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="overlay.css">
+</head>
+<body>
+  <div class="hud" id="hud-root" data-layout="classic">
+    <header class="hud-header" id="hud-drag-bar">
+      <div class="hud-left">
+        <div class="hud-wave" id="hud-wave" aria-hidden="true">
+          <span></span><span></span><span></span><span></span><span></span>
+        </div>
+        <div class="hud-meta">
+          <div class="hud-title-row">
+            <span class="hud-voice" id="hud-voice">Eleanor</span>
+            <span class="hud-sep" aria-hidden="true">·</span>
+            <span class="hud-model" id="hud-model">Nano</span>
+            <span class="hud-sep" aria-hidden="true">·</span>
+            <button type="button" class="hud-speed" id="hud-speed" aria-label="Tempo umschalten" title="Tempo umschalten (Shift/Rechtsklick: langsamer)">1.1×</button>
+          </div>
+          <div class="hud-sub" id="hud-sub">Spricht…</div>
+        </div>
+      </div>
+
+      <div class="hud-actions">
+        <button type="button" class="hud-btn is-accent" id="hud-btn-toggle" aria-label="Vorlesen stoppen" title="Stopp">
+          <svg id="hud-icon-stop" viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2.2"></rect></svg>
+          <svg id="hud-icon-play" class="is-hidden" viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true"><polygon points="7,4 20,12 7,20"></polygon></svg>
+        </button>
+
+        <button type="button" class="hud-btn" id="hud-btn-reset" aria-label="Von vorn starten" title="Von vorn starten" hidden>
+          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="1 4 1 10 7 10"></polyline>
+            <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path>
+          </svg>
+        </button>
+
+        <button type="button" class="hud-btn" id="hud-btn-mode" aria-label="Zwischen Classic und Mini wechseln" title="Kompakt / Erweitert">
+          <svg id="hud-icon-collapse" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="4 14 10 14 10 20"></polyline>
+            <polyline points="20 10 14 10 14 4"></polyline>
+            <line x1="14" y1="10" x2="21" y2="3"></line>
+            <line x1="3" y1="21" x2="10" y2="14"></line>
+          </svg>
+          <svg id="hud-icon-expand" class="is-hidden" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="15 3 21 3 21 9"></polyline>
+            <polyline points="9 21 3 21 3 15"></polyline>
+            <line x1="21" y1="3" x2="14" y2="10"></line>
+            <line x1="3" y1="21" x2="10" y2="14"></line>
+          </svg>
+        </button>
+
+        <button type="button" class="hud-btn" id="hud-btn-close" aria-label="Overlay schließen" title="Schließen">
+          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true">
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="hud-body" id="hud-body">
+      <div class="hud-reader-shell">
+        <div class="skel-line hud-prep-bar" id="hud-prep-bar" hidden aria-hidden="true"></div>
+        <div class="hud-reader" id="hud-reader" role="region" aria-label="Aktiver Vorlesetext" tabindex="0"></div>
+      </div>
+    </div>
+    <div class="hud-drop-badge" id="hud-drop-badge" hidden aria-hidden="true">Datei, Link oder Text hier ablegen</div>
+  </div>
+
+  <script src="reader-sync.js"></script>
+  <script src="overlay.js"></script>
+</body>
+</html>

@@ -1,0 +1,67 @@
+name: Bug report / Fehler melden
+description: Report a bug, crash or audio issue in KittenReader (EN / DE).
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for helping test KittenReader! English or German are both welcome.
+        Please check [Troubleshooting](https://github.com/33storion-collap/KittenReader#troubleshooting) first for Gatekeeper or Accessibility tips.
+
+  - type: input
+    id: version
+    attributes:
+      label: KittenReader version
+      placeholder: e.g. 0.0.11
+    validations:
+      required: true
+
+  - type: input
+    id: macos
+    attributes:
+      label: macOS version
+      placeholder: e.g. macOS 15.8.1
+    validations:
+      required: true
+
+  - type: input
+    id: hardware
+    attributes:
+      label: Mac & unified memory
+      placeholder: e.g. MacBook Air M2, 8 GB RAM
+    validations:
+      required: true
+
+  - type: dropdown
+    id: model
+    attributes:
+      label: Active TTS model
+      options:
+        - KittenTTS 2 Nano (built-in)
+        - KittenTTS 2 Mini
+        - Supertonic 3
+        - KittenTTS 2 Ternary
+        - Custom (Voice Cloning)
+        - Other / Not model-specific
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened & steps to reproduce
+      description: Describe the issue and how to trigger it.
+      placeholder: |
+        1. Open KittenReader and select ...
+        2. Press ...
+        3. Observe ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior & extra context
+      description: Optional screenshots, console logs or language/voice used.
+    validations:
+      required: false

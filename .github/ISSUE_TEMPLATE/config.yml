@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Troubleshooting & FAQ (EN)
+    url: https://github.com/33storion-collap/KittenReader#troubleshooting
+    about: Solutions for Gatekeeper, Accessibility permissions and memory usage.
+  - name: Problembehebung & Hinweise (DE)
+    url: https://github.com/33storion-collap/KittenReader/blob/main/README-de.md#problembehebung
+    about: Lösungen zu Gatekeeper, Bedienungshilfen und Speicherbedarf.

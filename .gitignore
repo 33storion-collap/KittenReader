@@ -1,0 +1,22 @@
+# Local runtimes, downloaded models and build outputs
+/.venv*/
+/assets/models/
+/target/
+/build/
+/dist/
+
+# Python and macOS caches
+__pycache__/
+*.py[cod]
+.DS_Store
+
+# Local settings, credentials and user data
+.env
+.env.*
+!.env.example
+.idea/
+.vscode/
+*.log
+*.pem
+*.key
+.kitten-reader/

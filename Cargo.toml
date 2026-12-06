@@ -1,0 +1,13 @@
+[package]
+name = "kitten-read"
+version = "0.0.11"
+edition = "2021"
+description = "Ultra-lightweight macOS text-to-speech reader powered by KittenTTS 2"
+license = "MIT"
+repository = "https://github.com/33storion-collap/KittenReader"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = true

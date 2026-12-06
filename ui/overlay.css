@@ -1,0 +1,373 @@
+/* Superwhisper-inspired Floating HUD Overlay (Classic & Mini) */
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+[hidden], .is-hidden {
+  display: none !important;
+}
+
+* {
+  scrollbar-width: none;
+}
+*::-webkit-scrollbar {
+  display: none;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: transparent;
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.hud {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--radius-xl);
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  border: 1px solid var(--border-strong);
+  overflow: hidden;
+  transition: box-shadow var(--motion-snap);
+}
+
+.hud.is-drop-target {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+.hud-drop-badge {
+  position: absolute;
+  inset: 6px;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: calc(var(--radius-xl) - 5px);
+  background: color-mix(in srgb, var(--bg) 88%, var(--accent) 12%);
+  border: 1.5px dashed var(--accent);
+  color: var(--accent);
+  font-size: 12.5px;
+  font-weight: 650;
+  pointer-events: none;
+}
+
+.hud[data-reduce-transparency="true"] {
+  background: var(--bg);
+}
+
+.hud-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px 9px 14px;
+  flex: 0 0 auto;
+}
+
+.hud[data-layout="mini"] .hud-header {
+  min-height: 52px;
+  padding: 8px 10px 8px 14px;
+}
+
+.hud-left {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+  flex: 1 1 auto;
+  cursor: grab;
+}
+
+.hud-left:active {
+  cursor: grabbing;
+}
+
+/* 5-Bar Live Waveform */
+.hud-wave {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  height: 22px;
+  flex: 0 0 auto;
+}
+
+.hud-wave span {
+  width: 3px;
+  height: 22px;
+  border-radius: 999px;
+  background: var(--accent);
+  transform-origin: center;
+  transform: scaleY(0.36);
+}
+
+.hud-wave span:nth-child(1) { transform: scaleY(0.32); }
+.hud-wave span:nth-child(2) { transform: scaleY(0.68); }
+.hud-wave span:nth-child(3) { transform: scaleY(0.91); }
+.hud-wave span:nth-child(4) { transform: scaleY(0.59); }
+.hud-wave span:nth-child(5) { transform: scaleY(0.36); }
+
+.hud-wave.is-animating span:nth-child(1) { animation: hudWaveA 0.72s ease-in-out infinite alternate; }
+.hud-wave.is-animating span:nth-child(2) { animation: hudWaveB 0.64s ease-in-out infinite alternate; }
+.hud-wave.is-animating span:nth-child(3) { animation: hudWaveC 0.58s ease-in-out infinite alternate; }
+.hud-wave.is-animating span:nth-child(4) { animation: hudWaveB 0.70s ease-in-out infinite alternate-reverse; }
+.hud-wave.is-animating span:nth-child(5) { animation: hudWaveA 0.62s ease-in-out infinite alternate-reverse; }
+
+.hud-wave.is-paused span {
+  background: var(--text-3);
+  transform: scaleY(0.27);
+}
+
+@keyframes hudWaveA {
+  from { transform: scaleY(0.27); }
+  to { transform: scaleY(0.73); }
+}
+@keyframes hudWaveB {
+  from { transform: scaleY(0.45); }
+  to { transform: scaleY(0.95); }
+}
+@keyframes hudWaveC {
+  from { transform: scaleY(0.36); }
+  to { transform: scaleY(1); }
+}
+
+.hud-meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  flex: 1 1 auto;
+}
+
+.hud-title-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 12px;
+  line-height: 1.25;
+}
+
+.hud-voice {
+  font-weight: 650;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+.hud-sep {
+  color: var(--text-3);
+  flex: 0 0 auto;
+}
+
+.hud-model {
+  font-weight: 600;
+  color: var(--accent);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+.hud-speed {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-2);
+  white-space: nowrap;
+  flex: 0 0 auto;
+  cursor: pointer;
+  transition: background-color var(--motion-snap), color var(--motion-snap), border-color var(--motion-snap), transform var(--motion-snap);
+}
+
+.hud-speed:hover {
+  background: var(--accent-soft);
+  border-color: color-mix(in srgb, var(--accent) 40%, transparent);
+  color: var(--accent);
+}
+
+.hud-speed:active {
+  transform: scale(0.94);
+}
+
+.hud-speed:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.hud-sub {
+  font-size: 11px;
+  color: var(--text-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-top: 1px;
+}
+
+/* Action Icon Buttons */
+.hud-actions {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex: 0 0 auto;
+}
+
+.hud-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+  flex: 0 0 28px;
+  transition: background-color var(--motion-snap), border-color var(--motion-snap), transform var(--motion-snap);
+}
+
+.hud-btn:hover {
+  background: var(--surface-2);
+}
+
+.hud-btn:active {
+  transform: scale(0.95);
+}
+
+.hud-btn.is-accent {
+  border-color: transparent;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.hud-btn.is-accent:hover {
+  background: var(--accent-hover);
+}
+
+.hud-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+/* Classic Mode Live E-Book Reader Body */
+.hud-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 0 12px 11px 12px;
+  display: flex;
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  transition: opacity var(--motion-glide), transform var(--motion-glide);
+}
+
+.hud[data-layout="mini"] .hud-body {
+  opacity: 0;
+  transform: translate3d(0, -4px, 0);
+  pointer-events: none;
+  flex: 0 0 0;
+  padding-top: 0;
+  padding-bottom: 0;
+  overflow: hidden;
+}
+
+.hud-reader-shell {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  overflow: hidden;
+}
+
+.hud-prep-bar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2.5px;
+  border-radius: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.hud-reader-shell:focus-within {
+  border-color: var(--accent);
+}
+
+.hud-reader {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 12px 14px;
+  color: var(--text);
+  font-size: var(--hud-font-size, 13px);
+  font-weight: 450;
+  line-height: 1.62;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  -webkit-user-select: text;
+  user-select: text;
+  outline: none;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 10px, #000 calc(100% - 10px), transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 10px, #000 calc(100% - 10px), transparent 100%);
+}
+
+html[data-hairlines="off"] .hud,
+html[data-hairlines="off"] .hud-reader-shell {
+  border-color: transparent;
+}
+
+html[data-hairlines="off"] .hud-btn:not(.is-accent),
+html[data-hairlines="off"] .hud-speed {
+  border-color: transparent;
+  background: var(--surface-2);
+}
+
+html[data-hairlines="off"] .hud-speed:hover {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+html[data-hairlines="off"] .hud-btn:not(.is-accent):hover {
+  background: color-mix(in srgb, var(--text) 12%, var(--surface-2));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hud-wave.is-animating span, .skel-line {
+    animation: none !important;
+  }
+  .hud-body, .hud, .hud-btn, .hud-speed {
+    transition: none !important;
+  }
+}

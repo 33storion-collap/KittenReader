@@ -1,0 +1,326 @@
+/* KittenReader v2.0 - Shared Oxfords x Unslop Design Tokens (Main Window & Floating HUD) */
+
+:root {
+  --radius-xl: 16px;
+  --radius-lg: 14px;
+  --radius-md: 10px;
+  --radius-sm: 8px;
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", system-ui, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, monospace;
+  --motion-dur: 200ms;
+  --motion-fast: 140ms;
+  --motion-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --motion-glide: var(--motion-dur) var(--motion-ease);
+  --motion-snap: var(--motion-fast) var(--motion-ease);
+  --reader-font-size: 14.5px;
+  --hud-font-size: 13px;
+}
+
+html[data-font-size="sm"] {
+  --reader-font-size: 13px;
+  --hud-font-size: 12px;
+}
+html[data-font-size="md"] {
+  --reader-font-size: 14.5px;
+  --hud-font-size: 13px;
+}
+html[data-font-size="lg"] {
+  --reader-font-size: 16.5px;
+  --hud-font-size: 14.5px;
+}
+html[data-font-size="xl"] {
+  --reader-font-size: 19px;
+  --hud-font-size: 16.5px;
+}
+
+/* 1. Smoky Fire (Default - Superwhisper-inspired high contrast) */
+html[data-theme="smokyFire"][data-mode="dark"] {
+  --bg: #100C08;
+  --sidebar: #16110C;
+  --surface: #1E1712;
+  --surface-2: #282019;
+  --border: rgba(243, 244, 245, 0.10);
+  --border-strong: rgba(243, 244, 245, 0.18);
+  --text: #F3F4F5;
+  --text-2: #B6AFA8;
+  --text-3: #938B84;
+  --accent: #FF9408;
+  --accent-hover: #FFA633;
+  --accent-soft: rgba(255, 148, 8, 0.15);
+  --on-accent: #100C08;
+  --ok: #38C172;
+  --warn: #F59E0B;
+  --danger: #F05252;
+  --on-danger: #100C08;
+  --danger-soft: rgba(149, 18, 44, 0.28);
+  --skel-base: rgba(243, 244, 245, 0.07);
+  --skel-shine: rgba(255, 148, 8, 0.14);
+}
+html[data-theme="smokyFire"][data-mode="light"] {
+  --bg: #F3F4F5;
+  --sidebar: #E8ECEE;
+  --surface: #FFFFFF;
+  --surface-2: #DBE0E1;
+  --border: rgba(16, 12, 8, 0.10);
+  --border-strong: rgba(16, 12, 8, 0.22);
+  --text: #100C08;
+  --text-2: #46403B;
+  --text-3: #5C554F;
+  --accent: #A8320F;
+  --accent-hover: #8E280A;
+  --accent-soft: rgba(168, 50, 15, 0.11);
+  --on-accent: #FFFFFF;
+  --ok: #0E6B38;
+  --warn: #9A4A04;
+  --danger: #95122C;
+  --on-danger: #FFFFFF;
+  --danger-soft: rgba(149, 18, 44, 0.10);
+  --skel-base: rgba(16, 12, 8, 0.07);
+  --skel-shine: rgba(168, 50, 15, 0.12);
+}
+
+/* 2. Pine & Ember (#204242, #F9C982, #AF5B46) */
+html[data-theme="pineEmber"][data-mode="dark"] {
+  --bg: #142B2B;
+  --sidebar: #193535;
+  --surface: #204242;
+  --surface-2: #285151;
+  --border: rgba(249, 201, 130, 0.14);
+  --border-strong: rgba(249, 201, 130, 0.28);
+  --text: #F7F2E8;
+  --text-2: #C2D8D8;
+  --text-3: #A0BEBE;
+  --accent: #F9C982;
+  --accent-hover: #FBD69E;
+  --accent-soft: rgba(249, 201, 130, 0.15);
+  --on-accent: #142B2B;
+  --ok: #82E6A6;
+  --warn: #FBBF24;
+  --danger: #F29B82;
+  --on-danger: #142B2B;
+  --danger-soft: rgba(175, 91, 70, 0.28);
+  --skel-base: rgba(247, 242, 232, 0.08);
+  --skel-shine: rgba(249, 201, 130, 0.16);
+}
+html[data-theme="pineEmber"][data-mode="light"] {
+  --bg: #F6F1E7;
+  --sidebar: #ECE4D5;
+  --surface: #FFFFFF;
+  --surface-2: #E4DAC7;
+  --border: rgba(32, 66, 66, 0.12);
+  --border-strong: rgba(32, 66, 66, 0.24);
+  --text: #162E2E;
+  --text-2: #365252;
+  --text-3: #435E5E;
+  --accent: #204242;
+  --accent-hover: #2A5454;
+  --accent-soft: rgba(32, 66, 66, 0.11);
+  --on-accent: #F9C982;
+  --ok: #156B47;
+  --warn: #9A4A04;
+  --danger: #9B432F;
+  --on-danger: #FFFFFF;
+  --danger-soft: rgba(175, 91, 70, 0.12);
+  --skel-base: rgba(32, 66, 66, 0.07);
+  --skel-shine: rgba(32, 66, 66, 0.14);
+}
+
+/* 3. Obsidian Plum (#4A2C3F, #7A5063, #F4A384, #486D83, #FAEFE9) */
+html[data-theme="obsidianPlum"][data-mode="dark"] {
+  --bg: #261620;
+  --sidebar: #321D2A;
+  --surface: #402636;
+  --surface-2: #523246;
+  --border: rgba(250, 239, 233, 0.12);
+  --border-strong: rgba(250, 239, 233, 0.24);
+  --text: #FAEFE9;
+  --text-2: #DEC6D3;
+  --text-3: #C2A8B6;
+  --accent: #F4A384;
+  --accent-hover: #F7B69D;
+  --accent-soft: rgba(244, 163, 132, 0.16);
+  --on-accent: #261620;
+  --ok: #78C6A3;
+  --warn: #FBBF24;
+  --danger: #F28482;
+  --on-danger: #261620;
+  --danger-soft: rgba(242, 132, 130, 0.20);
+  --skel-base: rgba(250, 239, 233, 0.08);
+  --skel-shine: rgba(244, 163, 132, 0.16);
+}
+html[data-theme="obsidianPlum"][data-mode="light"] {
+  --bg: #FAEFE9;
+  --sidebar: #F0E3D8;
+  --surface: #FFFFFF;
+  --surface-2: #E2D5C2;
+  --border: rgba(74, 44, 63, 0.12);
+  --border-strong: rgba(74, 44, 63, 0.24);
+  --text: #341D2C;
+  --text-2: #664457;
+  --text-3: #6A4B5C;
+  --accent: #4A2C3F;
+  --accent-hover: #623B54;
+  --accent-soft: rgba(74, 44, 63, 0.11);
+  --on-accent: #FAEFE9;
+  --ok: #1A6449;
+  --warn: #A15207;
+  --danger: #9B2C3B;
+  --on-danger: #FFFFFF;
+  --danger-soft: rgba(155, 44, 59, 0.11);
+  --skel-base: rgba(74, 44, 63, 0.07);
+  --skel-shine: rgba(74, 44, 63, 0.14);
+}
+
+/* Optional Hairlines-Free Mode (Main Window & Floating HUD) */
+html[data-theme][data-mode][data-hairlines="off"] {
+  --border: transparent;
+  --border-strong: transparent;
+}
+
+/* Shared Zero-Shift E-Book Word Highlighting (0.00px layout reflow across all states) */
+.w {
+  display: inline;
+  padding: 2px 0;
+  margin: 0;
+  border-radius: 0;
+  cursor: pointer;
+}
+
+.ws {
+  display: inline;
+  padding: 2px 0;
+  margin: 0;
+}
+
+.w:hover:not(.is-current) {
+  background: color-mix(in srgb, var(--accent) 16%, var(--surface));
+  border-radius: 5px;
+  padding: 1.5px 2px;
+  margin: 0 -2px;
+}
+
+.w.is-chunk, .ws.is-chunk {
+  background: color-mix(in srgb, var(--accent) 13%, var(--surface));
+}
+
+.w.is-chunk, .w.is-range {
+  padding: 2px 0.75px;
+  margin: 0 -0.75px;
+}
+
+.w.is-chunk-start {
+  border-top-left-radius: 5px;
+  border-bottom-left-radius: 5px;
+  padding-left: 2.5px;
+  margin-left: -2.5px;
+}
+
+.w.is-chunk-end {
+  border-top-right-radius: 5px;
+  border-bottom-right-radius: 5px;
+  padding-right: 2.5px;
+  margin-right: -2.5px;
+}
+
+.w.is-spoken {
+  color: var(--text-2);
+}
+
+.w.is-current {
+  position: relative;
+  z-index: 1;
+  background: var(--accent);
+  color: var(--on-accent);
+  border-radius: 5px;
+  padding: 1.5px 2.5px;
+  margin: 0 -2.5px;
+}
+
+.w.is-range, .ws.is-range {
+  background: color-mix(in srgb, var(--accent) 17%, var(--surface));
+  color: var(--text);
+  box-shadow: inset 0 -2px 0 var(--accent);
+}
+
+.w.is-range-start {
+  border-top-left-radius: 5px;
+  border-bottom-left-radius: 5px;
+  padding-left: 2.5px;
+  margin-left: -2.5px;
+}
+
+.w.is-range-end {
+  border-top-right-radius: 5px;
+  border-bottom-right-radius: 5px;
+  padding-right: 2.5px;
+  margin-right: -2.5px;
+}
+
+.w.is-bookmark {
+  position: relative;
+  z-index: 1;
+  background: color-mix(in srgb, var(--accent) 20%, var(--surface));
+  color: var(--text);
+  box-shadow: inset 0 -2px 0 var(--accent);
+  border-radius: 5px;
+  padding: 1.5px 2.5px;
+  margin: 0 -2.5px;
+}
+
+/* Zero-Shift In-Reader Search Highlights (Cmd+F; >=5.1:1 contrast across all 6 themes) */
+.w.is-match {
+  background: color-mix(in srgb, var(--warn) 20%, var(--surface));
+  color: var(--text);
+  border-radius: 4px;
+  box-shadow: inset 0 -1.5px 0 color-mix(in srgb, var(--warn) 72%, transparent);
+}
+
+.w.is-match-active {
+  position: relative;
+  z-index: 2;
+  background: color-mix(in srgb, var(--warn) 32%, var(--surface));
+  color: var(--text);
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 1.5px var(--warn);
+}
+
+.w.is-current.is-match-active {
+  background: var(--accent);
+  color: var(--on-accent);
+  box-shadow: none;
+  outline: 2px solid var(--warn);
+  outline-offset: 1px;
+}
+
+/* Shared Skullet Structural Skeleton Shimmer (Main Window & Floating HUD) */
+.skel-line {
+  height: 13px;
+  border-radius: 6px;
+  background: linear-gradient(90deg, var(--skel-base) 25%, var(--skel-shine) 50%, var(--skel-base) 75%);
+  background-size: 200% 100%;
+  animation: skelShimmer 1.3s ease-in-out infinite;
+}
+
+.skel-line.reader-prep-bar,
+.skel-line.hud-prep-bar,
+.model-dl-track .skel-line {
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--accent) 16%, transparent) 20%,
+    color-mix(in srgb, var(--accent) 72%, transparent) 50%,
+    color-mix(in srgb, var(--accent) 16%, transparent) 80%
+  );
+  background-size: 200% 100%;
+}
+
+@keyframes skelShimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skel-line {
+    animation: none !important;
+  }
+}
+

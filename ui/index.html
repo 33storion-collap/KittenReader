@@ -1,0 +1,838 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="smokyFire" data-mode="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none';">
+  <title>KittenReader</title>
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Sidebar / Tabbar (Bereich 1) -->
+    <aside class="sidebar" aria-label="Navigation">
+      <div class="titlebar-drag" aria-hidden="true"></div>
+
+      <div class="brand-row">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="19" height="19">
+            <defs>
+              <mask id="kitten-brand-cut">
+                <rect x="0" y="0" width="24" height="24" fill="white"></rect>
+                <ellipse cx="9.1" cy="12.5" rx="1.25" ry="1.40" fill="black"></ellipse>
+                <ellipse cx="14.9" cy="12.5" rx="1.25" ry="1.40" fill="black"></ellipse>
+                <path d="M10.8 14.5 Q12.0 14.05 13.2 14.5 Q12.5 15.8 12.0 15.9 Q11.5 15.8 10.8 14.5 Z" fill="black"></path>
+              </mask>
+            </defs>
+            <path d="M4.0 13.4 L4.7 5.1 Q4.9 3.8 6.2 4.4 L9.3 6.7 Q12.0 6.1 14.7 6.7 L17.8 4.4 Q19.1 3.8 19.3 5.1 L20.0 13.4 C20.0 17.8 16.7 20.3 12.0 20.3 C7.3 20.3 4.0 17.8 4.0 13.4 Z" fill="currentColor" mask="url(#kitten-brand-cut)"></path>
+          </svg>
+        </span>
+        <span class="brand-name">KittenReader</span>
+      </div>
+
+      <nav class="tabbar" role="tablist" aria-orientation="vertical">
+        <div class="tab-indicator" id="tab-indicator" aria-hidden="true"></div>
+
+        <button class="tab-btn is-active" role="tab" id="tab-read" data-tab="read" tabindex="0" aria-selected="true" aria-controls="panel-read">
+          <svg class="tab-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M2 10v3"></path><path d="M6 6v11"></path><path d="M10 3v18"></path><path d="M14 8v7"></path><path d="M18 5v13"></path><path d="M22 10v3"></path>
+          </svg>
+          <span class="tab-label" data-i18n="nav.read">Vorlesen</span>
+        </button>
+
+        <button class="tab-btn" role="tab" id="tab-models" data-tab="models" tabindex="-1" aria-selected="false" aria-controls="panel-models">
+          <svg class="tab-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="6" y="6" width="12" height="12" rx="2.5"></rect>
+            <path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"></path>
+          </svg>
+          <span class="tab-label" data-i18n="nav.models">Modelle</span>
+        </button>
+
+        <button class="tab-btn" role="tab" id="tab-settings" data-tab="settings" tabindex="-1" aria-selected="false" aria-controls="panel-settings">
+          <svg class="tab-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="4" y1="6" x2="20" y2="6"></line><circle cx="9" cy="6" r="2.2"></circle>
+            <line x1="4" y1="12" x2="20" y2="12"></line><circle cx="15" cy="12" r="2.2"></circle>
+            <line x1="4" y1="18" x2="20" y2="18"></line><circle cx="11" cy="18" r="2.2"></circle>
+          </svg>
+          <span class="tab-label" data-i18n="nav.settings">Einstellungen</span>
+        </button>
+
+        <button class="tab-btn" role="tab" id="tab-about" data-tab="about" tabindex="-1" aria-selected="false" aria-controls="panel-about">
+          <svg class="tab-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="9"></circle>
+            <line x1="12" y1="16" x2="12" y2="12"></line>
+            <circle cx="12" cy="8.2" r="1.05" fill="currentColor" stroke="none"></circle>
+          </svg>
+          <span class="tab-label" data-i18n="nav.about">Info</span>
+          <span class="update-dot" id="sidebar-update-dot" hidden data-i18n-aria="about.statusAvailable" aria-label="Update verfügbar"></span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="active-model-pill" id="sidebar-model-pill">
+          <span class="status-dot" id="sidebar-status-dot" aria-hidden="true"></span>
+          <div class="active-model-meta">
+            <span class="active-model-caption" data-i18n="sidebar.activeModel">Aktives Modell</span>
+            <span class="active-model-name" id="sidebar-model-name">Nano</span>
+            <span class="skel-line skel-pill-name" id="sidebar-model-skel" hidden aria-hidden="true"></span>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content Column -->
+    <div class="main-column">
+      <div class="content-drag" aria-hidden="true"></div>
+
+      <main class="content-scroll">
+        <!-- TAB 1: Vorlesen (Bereich 2: E-Book Highlighting, Stopp-Merker, Klick-zum-Starten) -->
+        <section class="tab-panel is-active" id="panel-read" role="tabpanel" aria-labelledby="tab-read">
+          <div class="controls-bar">
+            <label class="field-group grow-md">
+              <span class="field-label" data-i18n="read.model">Modell</span>
+              <select id="read-model-select" class="ui-select"></select>
+            </label>
+            <label class="field-group w-lang">
+              <span class="field-label" data-i18n="read.language">Sprache</span>
+              <select id="read-lang-select" class="ui-select"></select>
+            </label>
+            <div class="field-group grow-sm">
+              <label for="read-voice-select" class="field-label" data-i18n="read.voice">Stimme</label>
+              <div class="voice-field-row">
+                <select id="read-voice-select" class="ui-select"></select>
+                <button type="button" class="icon-btn" id="btn-preview-voice" data-i18n-aria="read.previewVoice" aria-label="Stimme anhören" title="Stimme anhören">
+                  <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><polygon points="7,4 20,12 7,20"></polygon></svg>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="editor-header">
+            <div class="editor-title-group">
+              <label for="read-textarea" class="field-label" data-i18n="read.textLabel">Text</label>
+              <div class="mode-seg" role="tablist" data-i18n-aria="read.viewMode" aria-label="Ansichtsmodus">
+                <button type="button" class="mode-seg-btn is-active" id="btn-mode-reader" data-read-mode="reader" role="tab" aria-selected="true">
+                  <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path>
+                    <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path>
+                  </svg>
+                  <span data-i18n="read.modeReader">Lesen</span>
+                </button>
+                <button type="button" class="mode-seg-btn" id="btn-mode-edit" data-read-mode="edit" role="tab" aria-selected="false">
+                  <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M12 20h9"></path>
+                    <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"></path>
+                  </svg>
+                  <span data-i18n="read.modeEdit">Bearbeiten</span>
+                </button>
+              </div>
+            </div>
+            <div class="editor-meta">
+              <span class="pos-readout" id="read-pos-label" hidden></span>
+              <span class="char-count" id="read-char-count">0</span>
+              <div class="font-step-group" role="group" data-i18n-aria="read.fontSize" aria-label="Textgröße">
+                <button type="button" class="ghost-btn font-step-btn" id="btn-font-dec" data-i18n-aria="read.fontSmaller" aria-label="Text kleiner (⌘-)" title="Text kleiner (⌘-)">A-</button>
+                <button type="button" class="ghost-btn font-step-btn" id="btn-font-inc" data-i18n-aria="read.fontLarger" aria-label="Text größer (⌘+)" title="Text größer (⌘+)">A+</button>
+              </div>
+              <button type="button" class="icon-btn is-sm" id="btn-import-doc" data-i18n-aria="read.importDoc" aria-label="Dokument importieren (PDF, EPUB, MD, TXT · ⌘O)" title="Dokument importieren (PDF, EPUB, MD, TXT · ⌘O)">
+                <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                  <polyline points="14 2 14 8 20 8"></polyline>
+                  <line x1="12" y1="12" x2="12" y2="18"></line>
+                  <line x1="9" y1="15" x2="15" y2="15"></line>
+                </svg>
+              </button>
+              <div class="export-anchor">
+                <button type="button" class="icon-btn is-sm" id="btn-export-audio" aria-haspopup="dialog" aria-expanded="false" data-i18n-aria="read.exportAudio" aria-label="Audio exportieren (M4A/WAV · ⌘E)" title="Audio exportieren (M4A/WAV · ⌘E)">
+                  <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M12 3v12"></path><polyline points="7 10 12 15 17 10"></polyline><path d="M5 21h14"></path>
+                  </svg>
+                </button>
+                <div class="export-popover" id="export-popover" role="dialog" data-i18n-aria="export.title" aria-label="Audio exportieren" hidden>
+                  <div class="seg-group" id="export-fmt-picker" role="radiogroup" data-i18n-aria="export.format" aria-label="Audioformat">
+                    <button type="button" class="seg-btn" data-export-fmt="m4a" role="radio" aria-checked="true">M4A</button>
+                    <button type="button" class="seg-btn" data-export-fmt="wav16" role="radio" aria-checked="false">WAV 16</button>
+                    <button type="button" class="seg-btn" data-export-fmt="wav24" role="radio" aria-checked="false">WAV 24</button>
+                  </div>
+                  <div class="export-pop-row">
+                    <span class="export-pop-label" data-i18n="export.lufsLabel">Podcast-Lautheit (-16 LUFS)</span>
+                    <label class="switch">
+                      <input type="checkbox" id="toggle-export-lufs" role="switch" data-i18n-aria="export.lufsLabel" aria-label="Podcast-Lautheit (-16 LUFS)" checked>
+                      <span class="switch-track"></span>
+                    </label>
+                  </div>
+                  <div class="export-pop-foot">
+                    <span class="mono-val" id="export-est-label">~0,2 MB</span>
+                    <button type="button" class="primary-btn" id="btn-export-confirm" data-i18n="export.save">Speichern…</button>
+                  </div>
+                </div>
+              </div>
+              <button type="button" class="ghost-btn" id="btn-clear-text" data-i18n="read.clear">Leeren</button>
+            </div>
+          </div>
+
+          <div class="reader-box" id="reader-box">
+            <div class="skel-line reader-prep-bar" id="reader-prep-bar" hidden aria-hidden="true"></div>
+            <div class="drop-overlay" id="reader-drop-overlay" hidden aria-hidden="true" data-i18n="read.dropCue">Datei, Link oder Text hier ablegen</div>
+            <div class="reader-doc-bar" id="reader-doc-bar" hidden>
+              <select id="reader-chapter-select" class="ui-select reader-chapter-select" data-i18n-aria="read.chapterAria" aria-label="Kapitel wählen"></select>
+              <button type="button" class="icon-btn is-sm" id="btn-hide-doc-bar" data-i18n-aria="read.hideChapterBar" aria-label="Kapitelleiste ausblenden" title="Kapitelleiste ausblenden">
+                <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                  <line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
+              </button>
+            </div>
+            <div class="reader-find-bar" id="reader-find-bar" hidden>
+              <input type="text" id="reader-find-input" class="reader-find-input" placeholder="Im Text suchen…" data-i18n-aria="find.inputAria" aria-label="Im Text suchen">
+              <span class="reader-find-count" id="reader-find-count">0/0</span>
+              <button type="button" class="icon-btn is-sm" id="btn-find-prev" data-i18n-aria="find.prev" aria-label="Vorheriger Treffer" title="Vorheriger Treffer (⇧↩)">
+                <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="18 15 12 9 6 15"></polyline></svg>
+              </button>
+              <button type="button" class="icon-btn is-sm" id="btn-find-next" data-i18n-aria="find.next" aria-label="Nächster Treffer" title="Nächster Treffer (↩)">
+                <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
+              </button>
+              <button type="button" class="icon-btn is-sm" id="btn-find-close" data-i18n-aria="find.close" aria-label="Suche schließen" title="Suche schließen (Esc)">
+                <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                  <line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
+              </button>
+            </div>
+            <div id="read-stage" class="reader-stage" role="region" data-i18n-aria="read.stageAria" aria-label="Vorlesetext mit Wortmarkierung" tabindex="0"></div>
+            <textarea id="read-textarea" class="editor-area" spellcheck="false" hidden>Good writing deserves to be heard at a calm, unhurried pace. Whether you are catching up on an article, reviewing your own draft, or reading through a longer document, listening lets your eyes rest while every word stays easy to follow.</textarea>
+            <div class="reader-hint" id="reader-hint" data-i18n="read.clickHint">Klick auf Wort startet dort · ←/→ Satz · ⌘F Suchen · Datei/Link reinziehen</div>
+          </div>
+
+          <div class="transport-bar">
+            <div class="transport-actions">
+              <button type="button" class="primary-btn" id="btn-play-pause">
+                <svg id="icon-play" viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><polygon points="6,4 20,12 6,20"></polygon></svg>
+                <svg id="icon-pause" class="is-hidden" viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4.5" height="14" rx="1.2"></rect><rect x="13.5" y="5" width="4.5" height="14" rx="1.2"></rect></svg>
+                <span id="btn-play-label" data-i18n="read.speak">Vorlesen</span>
+              </button>
+              <button type="button" class="icon-btn" id="btn-reset-pos" hidden data-i18n-aria="read.resetPos" aria-label="Zurück zum Anfang" title="Zurück zum Anfang">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="1 4 1 10 7 10"></polyline>
+                  <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path>
+                </svg>
+              </button>
+              <button type="button" class="secondary-btn" id="btn-clipboard" data-i18n="read.clipboard">Zwischenablage</button>
+            </div>
+
+            <label class="speed-control">
+              <span class="field-label" data-i18n="read.speed">Tempo</span>
+              <span class="studio-range" id="read-speed-range">
+                <input type="range" id="read-speed" class="studio-slider" min="0.9" max="1.6" step="0.1" value="1.1">
+                <span class="studio-range-track" aria-hidden="true"><span class="studio-range-fill"></span></span>
+                <span class="studio-range-thumb" aria-hidden="true"></span>
+              </span>
+              <span class="mono-val" id="read-speed-val">1.1×</span>
+            </label>
+          </div>
+        </section>
+
+        <!-- TAB 2: Modelle & Voice Cloning (Bereich 3: SVG Icon Buttons + Live Mic Recorder) -->
+        <section class="tab-panel" id="panel-models" role="tabpanel" aria-labelledby="tab-models" hidden>
+          <h2 class="section-title" data-i18n="models.heading">Standard- &amp; installierte Modelle</h2>
+          <div class="stack-list" id="models-list"></div>
+          <div class="models-cache-row" id="models-cache-row" hidden>
+            <span id="models-cache-label"></span>
+            <button type="button" class="ghost-btn" id="btn-open-cache" data-i18n="models.openCache">Im Finder zeigen</button>
+          </div>
+
+          <h3 class="subsection-title" data-i18n="models.importHeading">Weitere Modelle importieren</h3>
+          <p class="muted-copy" data-i18n="models.importHint">Lokalen Modellordner oder HuggingFace-Repo hinzufügen (KittenTTS 2, 0.8 ONNX oder Supertonic 3).</p>
+          <div class="inline-row">
+            <button type="button" class="icon-btn" id="btn-import-folder" data-i18n-aria="models.importFolder" aria-label="Lokalen Modellordner wählen…" title="Lokalen Modellordner wählen…">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
+              </svg>
+            </button>
+            <input type="text" id="input-hf-repo" class="ui-input" placeholder="KittenML/kitten-tts-nano-0.8-int8" data-i18n-aria="models.hfRepoAria" aria-label="HuggingFace Repo-ID">
+            <button type="button" class="icon-btn is-accent" id="btn-add-hf" data-i18n-aria="models.add" aria-label="HuggingFace-Repo hinzufügen" title="HuggingFace-Repo hinzufügen">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="12" y1="5" x2="12" y2="19"></line>
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+              </svg>
+            </button>
+          </div>
+          <p class="feedback-line" id="import-feedback" aria-live="polite"></p>
+
+          <div class="divider"></div>
+
+          <h3 class="subsection-title" data-i18n="models.cloningHeading">Eigene Stimme (Voice Cloning)</h3>
+          <p class="muted-copy" data-i18n="models.cloningDesc">5 bis 30 Sekunden per Mikrofon aufnehmen oder eine Sprachdatei (WAV, M4A, MP3) wählen.</p>
+
+          <div class="clone-studio">
+            <div class="clone-capture-row">
+              <button type="button" class="icon-btn rec-btn" id="btn-record-mic" data-i18n-aria="models.recStart" aria-label="Per Mikrofon aufnehmen (5-30 s)" title="Per Mikrofon aufnehmen (5-30 s)">
+                <svg id="icon-mic-start" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="9" y="2" width="6" height="11" rx="3"></rect>
+                  <path d="M5 10a7 7 0 0 0 14 0"></path>
+                  <line x1="12" y1="17" x2="12" y2="21"></line>
+                  <line x1="8" y1="21" x2="16" y2="21"></line>
+                </svg>
+                <svg id="icon-mic-stop" class="is-hidden" viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true">
+                  <rect x="6" y="6" width="12" height="12" rx="2.5"></rect>
+                </svg>
+              </button>
+
+              <button type="button" class="icon-btn" id="btn-pick-audio" data-i18n-aria="models.pickAudio" aria-label="Audio-Datei wählen (WAV, M4A, MP3)" title="Audio-Datei wählen (WAV, M4A, MP3)">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                  <polyline points="14 2 14 8 20 8"></polyline>
+                  <path d="M12 18v-6"></path>
+                  <path d="M9 15l3-3 3 3"></path>
+                </svg>
+              </button>
+
+              <div class="rec-capsule" id="rec-capsule">
+                <span class="rec-placeholder" id="rec-placeholder" data-i18n="models.noAudio">Kein Sample · Mikrofon starten oder Datei wählen</span>
+
+                <div class="rec-live-wrap" id="rec-live-wrap" hidden>
+                  <span class="rec-dot" aria-hidden="true"></span>
+                  <div class="rec-meter" id="rec-meter" aria-hidden="true">
+                    <span class="rec-bar"></span><span class="rec-bar"></span><span class="rec-bar"></span><span class="rec-bar"></span><span class="rec-bar"></span>
+                    <span class="rec-bar"></span><span class="rec-bar"></span><span class="rec-bar"></span><span class="rec-bar"></span><span class="rec-bar"></span>
+                  </div>
+                  <span class="mono-val rec-timer" id="rec-timer">00:00 / 00:30</span>
+                </div>
+
+                <div class="rec-ready-wrap" id="rec-ready-wrap" hidden>
+                  <span class="rec-sample-meta">
+                    <span class="sample-dot" id="sample-quality-dot" role="img" hidden></span>
+                    <span class="rec-sample-name" id="clone-audio-label"></span>
+                  </span>
+                  <div class="rec-ready-actions">
+                    <button type="button" class="icon-btn is-sm" id="btn-preview-sample" data-i18n-aria="models.previewSample" aria-label="Sample anhören" title="Sample anhören">
+                      <svg id="icon-sample-play" viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true">
+                        <polygon points="7 4 20 12 7 20 7 4"></polygon>
+                      </svg>
+                      <svg id="icon-sample-stop" class="is-hidden" viewBox="0 0 24 24" width="12" height="12" fill="currentColor" aria-hidden="true">
+                        <rect x="6" y="6" width="12" height="12" rx="2"></rect>
+                      </svg>
+                    </button>
+                    <button type="button" class="icon-btn is-sm is-danger-hover" id="btn-discard-sample" data-i18n-aria="models.discardSample" aria-label="Sample verwerfen" title="Sample verwerfen">
+                      <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                      </svg>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <button type="button" class="icon-btn" id="btn-open-mic-settings" hidden data-i18n-aria="models.openMicSettings" aria-label="Mikrofon-Einstellungen öffnen" title="Mikrofon-Einstellungen öffnen">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                  <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                </svg>
+              </button>
+            </div>
+
+            <div class="inline-row">
+              <input type="text" id="input-clone-name" class="ui-input w-clone-name" placeholder="Name (z. B. Meine Stimme)" data-i18n-aria="models.cloneNameAria" aria-label="Stimmenname">
+              <input type="text" id="input-clone-transcript" class="ui-input" placeholder="Optional: Gesprochener Text im Sample" data-i18n-aria="models.cloneTranscriptAria" aria-label="Gesprochener Text im Sample">
+              <button type="button" class="icon-btn is-accent" id="btn-save-clone" aria-describedby="clone-feedback" data-i18n-aria="models.save" aria-label="Stimme speichern &amp; aktivieren" title="Stimme speichern &amp; aktivieren">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="20 6 9 17 4 12"></polyline>
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <p class="feedback-line" id="clone-feedback" aria-live="polite"></p>
+          <div class="stack-list" id="clones-list"></div>
+        </section>
+
+        <!-- TAB 3: Einstellungen (Bereich 4: SVG Icon Buttons, Animated Controls, In-App Guide) -->
+        <section class="tab-panel" id="panel-settings" role="tabpanel" aria-labelledby="tab-settings" hidden>
+          <h2 class="section-title" data-i18n="settings.appearance">Farbschema &amp; Modus</h2>
+          <div class="settings-group">
+            <div class="setting-row">
+              <span class="setting-label" data-i18n="settings.palette">Farbpalette</span>
+              <div class="palette-picker" id="palette-picker" role="radiogroup" data-i18n-aria="settings.palette" aria-label="Farbpalette">
+                <button type="button" class="palette-chip" data-theme-choice="smokyFire" aria-checked="true" role="radio">
+                  <span class="swatch-pair"><i style="background:#100C08"></i><i style="background:#FF9408"></i></span>
+                  <span>Smoky Fire</span>
+                </button>
+                <button type="button" class="palette-chip" data-theme-choice="pineEmber" aria-checked="false" role="radio">
+                  <span class="swatch-pair"><i style="background:#204242"></i><i style="background:#F9C982"></i></span>
+                  <span>Pine &amp; Ember</span>
+                </button>
+                <button type="button" class="palette-chip" data-theme-choice="obsidianPlum" aria-checked="false" role="radio">
+                  <span class="swatch-pair"><i style="background:#4A2C3F"></i><i style="background:#F4A384"></i></span>
+                  <span>Obsidian Plum</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="setting-row">
+              <span class="setting-label" data-i18n="settings.mode">Modus</span>
+              <div class="seg-group" id="mode-picker" role="radiogroup" data-i18n-aria="settings.mode" aria-label="Modus">
+                <button type="button" class="seg-btn" data-mode-choice="system" role="radio" aria-checked="false">
+                  <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="12" cy="12" r="9"></circle><path d="M12 3v18"></path><path d="M12 3a9 9 0 0 1 0 18" fill="currentColor" stroke="none"></path>
+                  </svg>
+                  <span data-i18n="settings.modeSystem">System</span>
+                </button>
+                <button type="button" class="seg-btn" data-mode-choice="light" role="radio" aria-checked="false">
+                  <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="12" cy="12" r="4"></circle><line x1="12" y1="2" x2="12" y2="5"></line><line x1="12" y1="19" x2="12" y2="22"></line><line x1="4.93" y1="4.93" x2="7.05" y2="7.05"></line><line x1="16.95" y1="16.95" x2="19.07" y2="19.07"></line><line x1="2" y1="12" x2="5" y2="12"></line><line x1="19" y1="12" x2="22" y2="12"></line><line x1="4.93" y1="19.07" x2="7.05" y2="16.95"></line><line x1="16.95" y1="7.05" x2="19.07" y2="4.93"></line>
+                  </svg>
+                  <span data-i18n="settings.modeLight">Hell</span>
+                </button>
+                <button type="button" class="seg-btn" data-mode-choice="dark" role="radio" aria-checked="true">
+                  <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+                  </svg>
+                  <span data-i18n="settings.modeDark">Dunkel</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="setting-row">
+              <div class="setting-copy">
+                <span class="setting-label" data-i18n="settings.hideHairlines">Trennlinien ausblenden</span>
+                <span class="setting-hint" data-i18n="settings.hideHairlinesHint">Blendet feine Rahmen und Trennlinien in App und Overlay aus.</span>
+              </div>
+              <label class="switch">
+                <input type="checkbox" id="toggle-hide-hairlines" role="switch" data-i18n-aria="settings.hideHairlines" aria-label="Trennlinien ausblenden">
+                <span class="switch-track"></span>
+              </label>
+            </div>
+          </div>
+
+          <h2 class="section-title" data-i18n="settings.langUpdates">Sprache &amp; Leistung</h2>
+          <div class="settings-group">
+            <div class="setting-row">
+              <span class="setting-label" data-i18n="settings.languages">Oberfläche &amp; Vorlesesprache</span>
+              <div class="inline-compact">
+                <div class="seg-group" id="uilang-picker" role="radiogroup" data-i18n-aria="settings.uiLang" aria-label="App Interface">
+                  <button type="button" class="seg-btn" data-uilang="en" role="radio" aria-checked="true">English</button>
+                  <button type="button" class="seg-btn" data-uilang="de" role="radio" aria-checked="false">Deutsch</button>
+                </div>
+                <select id="settings-speech-lang" class="ui-select settings-lang-select" data-i18n-aria="settings.speechLang" aria-label="Standard-Vorlesesprache"></select>
+              </div>
+            </div>
+
+            <div class="setting-row">
+              <div class="setting-copy">
+                <span class="setting-label" data-i18n="settings.sentencePause">Satzpause</span>
+                <span class="setting-hint" data-i18n="settings.sentencePauseHint">Feste Pause (0 / 180 / 400 ms), unabhängig vom Tempo.</span>
+              </div>
+              <div class="seg-group" id="sentence-pause-picker" role="radiogroup" data-i18n-aria="settings.sentencePause" aria-label="Satzpause">
+                <button type="button" class="seg-btn" data-sentence-pause="tight" role="radio" aria-checked="false" data-i18n="settings.pauseTight">Straff</button>
+                <button type="button" class="seg-btn" data-sentence-pause="natural" role="radio" aria-checked="true" data-i18n="settings.pauseNatural">Natürlich</button>
+                <button type="button" class="seg-btn" data-sentence-pause="relaxed" role="radio" aria-checked="false" data-i18n="settings.pauseRelaxed">Entspannt</button>
+              </div>
+            </div>
+
+            <div class="setting-row">
+              <div class="setting-copy">
+                <span class="setting-label" data-i18n="settings.modelQuality">Modell-Qualität</span>
+                <span class="setting-hint" id="model-quality-hint" data-i18n="settings.modelQualityHint">Unterstützte Stufen des aktiven Modells.</span>
+              </div>
+              <div class="seg-group" id="model-quality-picker" role="radiogroup" data-i18n-aria="settings.modelQuality" aria-label="Modell-Qualität"></div>
+            </div>
+
+            <div class="setting-row">
+              <div class="setting-copy">
+                <span class="setting-label" data-i18n="settings.modelNormalize">Modell-Normalisierung</span>
+                <span class="setting-hint" data-i18n="settings.modelNormalizeHint">Gleicht Lautstärke und 1.0×-Grundtempo über alle Modelle an. Aus = Originalwerte je Modell.</span>
+              </div>
+              <label class="switch">
+                <input type="checkbox" id="toggle-model-normalize" role="switch" data-i18n-aria="settings.modelNormalize" aria-label="Modell-Normalisierung">
+                <span class="switch-track"></span>
+              </label>
+            </div>
+
+            <div class="setting-row">
+              <div class="setting-copy">
+                <span class="setting-label" data-i18n="settings.idleTtl">Speicher-Freigabe</span>
+                <span class="setting-hint" id="idle-ttl-hint" data-i18n="settings.idleTtlHint">Gibt Modell-RAM nach Inaktivität automatisch frei.</span>
+              </div>
+              <div class="inline-compact">
+                <div class="seg-group" id="idle-ttl-picker" role="radiogroup" data-i18n-aria="settings.idleTtl" aria-label="Speicher-Freigabe">
+                  <button type="button" class="seg-btn" data-idle-ttl="auto" role="radio" aria-checked="true" data-i18n="settings.ttlAuto">Auto</button>
+                  <button type="button" class="seg-btn" data-idle-ttl="60" role="radio" aria-checked="false">60 s</button>
+                  <button type="button" class="seg-btn" data-idle-ttl="300" role="radio" aria-checked="false" data-i18n="settings.ttlLong">5 Min</button>
+                </div>
+                <button type="button" class="icon-btn" id="btn-free-memory" data-i18n-aria="settings.freeMemoryNow" aria-label="Modell-Speicher sofort freigeben" title="Modell-Speicher sofort freigeben">
+                  <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M18.36 6.64a9 9 0 1 1-12.73 0"></path>
+                    <line x1="12" y1="2" x2="12" y2="12"></line>
+                  </svg>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <h2 class="section-title" data-i18n="settings.overlay">Schwebendes Overlay, Kürzel &amp; Anleitung</h2>
+          <div class="settings-group">
+            <div class="setting-row">
+              <span class="setting-label" data-i18n="settings.overlayVis">Overlay anzeigen</span>
+              <div class="inline-compact">
+                <div class="seg-group" id="overlay-vis-picker" role="radiogroup" data-i18n-aria="settings.overlayVis" aria-label="Overlay anzeigen">
+                  <button type="button" class="seg-btn" data-overlay-vis="background" role="radio" aria-checked="true" data-i18n="settings.visBackground">Hintergrund</button>
+                  <button type="button" class="seg-btn" data-overlay-vis="always" role="radio" aria-checked="false" data-i18n="settings.visAlways">Immer</button>
+                  <button type="button" class="seg-btn" data-overlay-vis="off" role="radio" aria-checked="false" data-i18n="settings.visOff">Aus</button>
+                </div>
+                <button type="button" class="icon-btn" id="btn-preview-overlay" data-i18n-aria="settings.preview" aria-label="Overlay-Vorschau anzeigen" title="Overlay-Vorschau anzeigen">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"></path>
+                    <circle cx="12" cy="12" r="3"></circle>
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+            <div class="setting-row">
+              <span class="setting-label" data-i18n="settings.overlayStylePos">Stil &amp; Position</span>
+              <div class="inline-compact">
+                <div class="seg-group" id="overlay-mode-picker" role="radiogroup" data-i18n-aria="settings.overlayMode" aria-label="Overlay-Stil">
+                  <button type="button" class="seg-btn" data-overlay-mode="classic" role="radio" aria-checked="true" data-i18n="settings.modeClassic">Classic</button>
+                  <button type="button" class="seg-btn" data-overlay-mode="mini" role="radio" aria-checked="false" data-i18n="settings.modeMini">Mini</button>
+                </div>
+                <div class="seg-group" id="overlay-pos-picker" role="radiogroup" data-i18n-aria="settings.overlayPos" aria-label="Position">
+                  <button type="button" class="seg-btn" data-pos="bottom" role="radio" aria-checked="true" data-i18n="settings.posBottom">Unten</button>
+                  <button type="button" class="seg-btn" data-pos="topRight" role="radio" aria-checked="false" data-i18n="settings.posTopRight">Oben rechts</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="setting-row">
+              <span class="setting-label" data-i18n="settings.overlayEnd">Nach Vorlese-Ende</span>
+              <div class="seg-group" id="overlay-end-picker" role="radiogroup" data-i18n-aria="settings.overlayEnd" aria-label="Nach Vorlese-Ende">
+                <button type="button" class="seg-btn" data-overlay-end="fade" role="radio" aria-checked="true" data-i18n="settings.endFade">Sanft ausblenden</button>
+                <button type="button" class="seg-btn" data-overlay-end="stay" role="radio" aria-checked="false" data-i18n="settings.endStay">Eingeblendet lassen</button>
+              </div>
+            </div>
+
+            <div class="setting-row">
+              <div class="setting-copy">
+                <span class="setting-label" data-i18n="settings.shortcutTitle">Tastenkürzel &amp; Anleitung</span>
+                <span class="setting-hint" id="settings-shortcut-hint" data-i18n="settings.shortcutHint">⌥⇧↩ Markierung / Start-Stopp · ⌥⇧V Vorbereiten · ⌘O Import · ⌘F Suche</span>
+              </div>
+              <div class="inline-compact">
+                <button type="button" class="icon-btn" id="btn-open-kb" data-i18n-aria="settings.openKb" aria-label="Eigene Tastenkürzel &amp; Markierung einrichten" title="Eigene Tastenkürzel &amp; Markierung einrichten">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M18 3a3 3 0 0 0-3 3v12a3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3H6a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3V6a3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3h12a3 3 0 0 0 3-3 3 3 0 0 0-3-3z"></path>
+                  </svg>
+                </button>
+                <button type="button" class="icon-btn is-accent" id="btn-open-guide" data-i18n-aria="settings.openGuide" aria-label="In-App-Anleitung öffnen" title="In-App-Anleitung öffnen">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path>
+                    <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path>
+                  </svg>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="settings-group">
+            <div class="setting-row">
+              <div class="setting-copy">
+                <span class="setting-label" data-i18n="settings.resetDefaults">Auf Standard zurücksetzen</span>
+                <span class="setting-hint" data-i18n="settings.resetDefaultsHint">Setzt Darstellung, Sprache, Tempo, Overlay &amp; Kürzel zurück. Modelle &amp; Stimmen bleiben erhalten.</span>
+              </div>
+              <button type="button" class="secondary-btn settings-reset-btn" id="btn-reset-settings">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
+                  <polyline points="3 3 3 8 8 8"></polyline>
+                </svg>
+                <span data-i18n="settings.resetDefaultsBtn">Zurücksetzen</span>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 4: Info / About & Updates (Bereich 1 Focus!) -->
+        <section class="tab-panel" id="panel-about" role="tabpanel" aria-labelledby="tab-about" hidden>
+          <div class="about-hero">
+            <div aria-hidden="true">
+              <svg viewBox="0 0 48 48" width="48" height="48">
+                <defs>
+                  <mask id="kitten-hero-cut">
+                    <rect x="0" y="0" width="24" height="24" fill="white"></rect>
+                    <ellipse cx="9.1" cy="12.5" rx="1.15" ry="1.30" fill="black"></ellipse>
+                    <ellipse cx="14.9" cy="12.5" rx="1.15" ry="1.30" fill="black"></ellipse>
+                    <path d="M10.95 14.45 Q12.0 14.05 13.05 14.45 Q12.45 15.6 12.0 15.7 Q11.55 15.6 10.95 14.45 Z" fill="black"></path>
+                    <path d="M10.45 16.65 Q11.2 17.45 12.0 16.55 Q12.8 17.45 13.55 16.65" fill="none" stroke="black" stroke-width="0.95" stroke-linecap="round" stroke-linejoin="round"></path>
+                  </mask>
+                </defs>
+                <rect x="2" y="2" width="44" height="44" rx="12" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.5"></rect>
+                <g transform="translate(6 6) scale(1.5)">
+                  <path d="M4.0 13.4 L4.7 5.1 Q4.9 3.8 6.2 4.4 L9.3 6.7 Q12.0 6.1 14.7 6.7 L17.8 4.4 Q19.1 3.8 19.3 5.1 L20.0 13.4 C20.0 17.8 16.7 20.3 12.0 20.3 C7.3 20.3 4.0 17.8 4.0 13.4 Z" fill="var(--accent)" mask="url(#kitten-hero-cut)"></path>
+                </g>
+              </svg>
+            </div>
+            <div class="about-title-block">
+              <div class="about-heading-row">
+                <h1 class="about-title">KittenReader</h1>
+                <span class="version-pill" id="about-app-version">v0.0.11</span>
+              </div>
+              <p class="about-subtitle" data-i18n="about.subtitle">Lokale Vorlese-App für macOS auf Apple Silicon.</p>
+            </div>
+          </div>
+
+          <!-- Updates Block -->
+          <div class="about-card" id="update-card">
+            <div class="about-card-head">
+              <div>
+                <h2 class="card-title" data-i18n="about.updatesTitle">Updates</h2>
+                <p class="card-sub" id="update-summary-text" data-i18n="about.updateIdle">Automatische Prüfung 1× täglich · Installation immer manuell</p>
+              </div>
+              <span class="state-badge is-neutral" id="update-state-badge" data-i18n="about.statusUnchecked">Nicht geprüft</span>
+            </div>
+
+            <!-- Structural KV skeleton while checking/installing -->
+            <div class="skeleton-wrap" id="update-skeleton" hidden aria-hidden="true">
+              <div class="kv-row skel-kv-row"><span class="skel-line w-38"></span><span class="skel-line skel-inline-lg"></span></div>
+              <div class="kv-row skel-kv-row"><span class="skel-line w-32"></span><span class="skel-line skel-inline"></span></div>
+              <div class="kv-row skel-kv-row" id="update-skel-row-4"><span class="skel-line w-36"></span><span class="skel-line skel-inline-sm"></span></div>
+              <div class="kv-row skel-kv-row"><span class="skel-line w-28"></span><span class="skel-line skel-inline"></span></div>
+            </div>
+
+            <div class="update-details" id="update-details">
+              <div class="kv-row">
+                <span data-i18n="about.appUpdateLabel">KittenReader App (GitHub)</span>
+                <span class="mono-val" id="about-app-update-status">v0.0.11 · Nicht geprüft</span>
+              </div>
+              <div class="kv-row">
+                <span data-i18n="about.installedEngine">TTS-Engine (kittenml)</span>
+                <span class="mono-val" id="about-engine-current">kittenml 0.9.8</span>
+              </div>
+              <div class="kv-row" id="about-engine-latest-row">
+                <span data-i18n="about.latestEngine">Neueste Engine-Version</span>
+                <span class="mono-val" id="about-engine-latest">-</span>
+              </div>
+              <div class="kv-row">
+                <span data-i18n="about.lastChecked">Zuletzt geprüft</span>
+                <span class="mono-val" id="about-last-checked">-</span>
+              </div>
+            </div>
+
+            <div class="update-toggle-row">
+              <div class="setting-copy">
+                <span class="setting-label" data-i18n="about.autoCheckLabel">Automatisch prüfen (1× täglich)</span>
+                <span class="setting-hint" data-i18n="about.autoCheckHint">Zeigt verfügbare Updates an; installiert niemals automatisch.</span>
+              </div>
+              <label class="switch">
+                <input type="checkbox" id="toggle-auto-update-about" role="switch" data-i18n-aria="about.autoCheckLabel" aria-label="Automatisch prüfen (1× täglich)" checked>
+                <span class="switch-track"></span>
+              </label>
+            </div>
+
+            <p class="feedback-line" id="update-feedback" aria-live="polite"></p>
+
+            <div class="update-actions">
+              <button type="button" class="secondary-btn" id="btn-check-updates">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21 12a9 9 0 1 1-2.64-6.36"></path><polyline points="21 3 21 9 15 9"></polyline>
+                </svg>
+                <span data-i18n="about.checkNow">Nach Updates suchen</span>
+              </button>
+              <button type="button" class="primary-btn" id="btn-install-app-update" hidden>
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 3v12"></path><polyline points="7 10 12 15 17 10"></polyline><path d="M5 21h14"></path>
+                </svg>
+                <span data-i18n="about.installAppNow">App-Update laden</span>
+              </button>
+              <button type="button" class="primary-btn" id="btn-install-update" hidden>
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 3v12"></path><polyline points="7 10 12 15 17 10"></polyline><path d="M5 21h14"></path>
+                </svg>
+                <span data-i18n="about.installNow">Update sauber installieren</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Engine & System Specs -->
+          <div class="about-card" id="about-system-card">
+            <h2 class="card-title" data-i18n="about.systemTitle">System &amp; Lizenzen</h2>
+            <div class="kv-list">
+              <div class="kv-row">
+                <span data-i18n="about.rowHardware">Hardware</span>
+                <span class="inline-compact">
+                  <span class="skel-line skel-inline-lg" id="about-hw-skel" hidden aria-hidden="true"></span>
+                  <span class="mono-val" id="about-hw-profile">Apple Silicon · Auto</span>
+                </span>
+              </div>
+              <div class="kv-row">
+                <span data-i18n="about.rowAudio">Audio &amp; Speicher</span>
+                <span class="inline-compact">
+                  <span class="skel-line skel-inline" id="about-worker-skel" hidden aria-hidden="true"></span>
+                  <span class="mono-val" id="about-audio-worker">AVAudioEngine · Ruht (0 MB)</span>
+                </span>
+              </div>
+              <div class="kv-row">
+                <span data-i18n="about.rowRuntime">Laufzeit</span>
+                <span class="mono-val" id="about-python-ver">Python 3.12 · ONNX &amp; Apple MLX</span>
+              </div>
+              <div class="kv-row">
+                <span data-i18n="about.rowCli">Kommandozeile</span>
+                <span class="mono-val" id="about-rust-ver">kitten-read 0.0.11 (arm64)</span>
+              </div>
+              <div class="kv-row">
+                <span data-i18n="about.rowPrivacy">Datenschutz</span>
+                <span class="mono-val" data-i18n="about.rowPrivacyVal">Lokal auf dem Mac · ohne Cloud</span>
+              </div>
+              <div class="kv-row is-wrap">
+                <span data-i18n="about.rowLicenses">Lizenzen</span>
+                <span class="mono-val">KittenTTS (Apache 2.0) · Supertonic 3 (OpenRAIL-M)<br>Apple MLX (MIT) · espeak-ng (GPL-3.0)</span>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <!-- Bottom Status Footer -->
+      <footer class="status-footer">
+        <div class="footer-left">
+          <span class="status-dot" id="footer-status-dot" aria-hidden="true"></span>
+          <span class="footer-text" id="footer-status-text">Bereit · KittenTTS 2 Nano</span>
+        </div>
+        <span class="footer-right" data-i18n="footer.local">KittenTTS 2 · Lokal</span>
+      </footer>
+    </div>
+  </div>
+
+  <!-- In-App Guide Modal (Bereich 4: no external TextEdit!) -->
+  <div class="modal-backdrop" id="guide-modal" role="dialog" aria-modal="true" aria-labelledby="guide-modal-title" hidden>
+    <div class="modal-card">
+      <div class="modal-head">
+        <div class="modal-title-row">
+          <span class="modal-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path>
+              <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path>
+            </svg>
+          </span>
+          <div class="modal-headings">
+            <h2 class="modal-title" id="guide-modal-title" data-i18n="guide.title">KittenReader Anleitung</h2>
+            <p class="modal-sub" data-i18n="guide.subtitle">Tastenkürzel, Dokument- &amp; Link-Import, Lesemodus und Voice Cloning</p>
+          </div>
+        </div>
+        <button type="button" class="icon-btn is-sm" id="btn-close-guide" data-i18n-aria="guide.close" aria-label="Anleitung schließen" title="Anleitung schließen">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <div class="modal-body" id="guide-modal-body" tabindex="0">
+        <div class="guide-section">
+          <h3 class="guide-h3" data-i18n="guide.secService">1. Kürzel, Markierter Text, Dienste &amp; Dateien</h3>
+          <p class="guide-p" data-i18n="guide.secServiceText">Markiere Text in Browsern (Firefox, Safari, Chrome), PDFs oder Apps und drücke direkt ⌥⇧↩ zum Vorlesen oder ⌥⇧V zum Vorbereiten im Overlay – ohne vorher ⌘C drücken zu müssen (einmalige Freigabe unter Bedienungshilfen; deine Zwischenablage bleibt dabei unverändert). Ohne Freigabe funktioniert weiterhin ⌘C → ⌥⇧↩ sowie im Finder Rechtsklick → Öffnen mit → KittenReader und Rechtsklick → Dienste. Web-Links laden nur den Artikeltext ohne Werbung oder Cookies.</p>
+          <div class="guide-keys">
+            <div class="guide-key-row"><kbd id="guide-kbd-prepare">⌥⇧V</kbd><span data-i18n="guide.keyGlobalPrep">Markierung / Zwischenablage vorbereiten</span></div>
+            <div class="guide-key-row"><kbd id="guide-kbd-toggle">⌥⇧↩</kbd><span data-i18n="guide.keyGlobalToggle">Markierten Text überall vorlesen oder stoppen</span></div>
+            <div class="guide-key-row"><kbd>⌘O / ⌘F</kbd><span data-i18n="guide.keyDocFind">Dokument importieren · Im Text suchen</span></div>
+            <div class="guide-key-row"><kbd>← / →</kbd><span data-i18n="guide.keySentences">Zum vorherigen / nächsten Satz springen</span></div>
+            <div class="guide-key-row"><kbd>Leertaste</kbd><span data-i18n="guide.keySpace">Play / Pause im Lesemodus &amp; Overlay</span></div>
+            <div class="guide-key-row"><kbd>⌘E / ⌘±</kbd><span data-i18n="guide.keyExport">Audio exportieren · Textgröße ändern</span></div>
+          </div>
+        </div>
+
+        <div class="guide-section">
+          <h3 class="guide-h3" data-i18n="guide.secReader">2. Lesemodus &amp; Schwebendes Overlay</h3>
+          <p class="guide-p" data-i18n="guide.secReaderText">Die Wortmarkierung läuft beim Vorlesen zeilenruhig mit. Ein Klick auf ein Wort startet genau dort, markierte Bereiche setzen ein Lesezeichen und bei Dokumenten mit Kapiteln wird die Leseposition gespeichert. Am oberen Balken verschiebst du App und Overlay; ein Klick auf das Tempo im Overlay schaltet von 0.9× bis 1.6× weiter.</p>
+        </div>
+
+        <div class="guide-section">
+          <h3 class="guide-h3" data-i18n="guide.secModels">3. Modelle &amp; eigene Stimmen</h3>
+          <p class="guide-p" data-i18n="guide.secModelsText">Nano (DE/EN, ~104 MB RAM), Mini (16 Sprachen, ~176 MB RAM) und Supertonic 3 (31 Sprachen, 44,1 kHz, ~368 MB RAM) laufen sparsam auf der CPU. Ternary und Voice Cloning (5-30 s Aufnahme oder Audiodatei, ~1,1 GB RAM) nutzen Apple MLX auf der GPU. Inaktive Modelle werden nach der eingestellten Zeit automatisch wieder aus dem Speicher entfernt.</p>
+        </div>
+
+        <div class="guide-section">
+          <h3 class="guide-h3" data-i18n="guide.secCli">4. CLI-Befehle (Terminal &amp; Kurzbefehle)</h3>
+          <pre class="guide-code">kitten-read --clipboard
+kitten-read --lang de --speed 1.2 --sentence-pause 180 "Hallo Welt"
+kitten-read --output ~/Desktop/text.wav "Als Audio speichern"
+kitten-read --stop</pre>
+        </div>
+      </div>
+
+      <div class="modal-foot">
+        <button type="button" class="secondary-btn" id="btn-guide-open-kb">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 3a3 3 0 0 0-3 3v12a3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3H6a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3V6a3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3h12a3 3 0 0 0 3-3 3 3 0 0 0-3-3z"></path>
+          </svg>
+          <span data-i18n="guide.openKb">Kürzel &amp; Markierung einrichten</span>
+        </button>
+        <button type="button" class="primary-btn" id="btn-guide-done" data-i18n="guide.done">Fertig</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Custom Global Shortcuts & Selected-Text Portal (macOS 13-26) -->
+  <div class="modal-backdrop" id="shortcuts-modal" role="dialog" aria-modal="true" aria-labelledby="shortcuts-modal-title" hidden>
+    <div class="modal-card is-compact">
+      <div class="modal-head">
+        <div class="modal-title-row">
+          <span class="modal-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M18 3a3 3 0 0 0-3 3v12a3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3H6a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3V6a3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3h12a3 3 0 0 0 3-3 3 3 0 0 0-3-3z"></path>
+            </svg>
+          </span>
+          <div class="modal-headings">
+            <h2 class="modal-title" id="shortcuts-modal-title" data-i18n="shortcuts.title">Tastenkürzel &amp; Markierter Text</h2>
+            <p class="modal-sub" data-i18n="shortcuts.subtitle">Systemweit in allen Apps &amp; Browsern (macOS 13-26)</p>
+          </div>
+        </div>
+        <button type="button" class="icon-btn is-sm" id="btn-close-shortcuts" data-i18n-aria="shortcuts.close" aria-label="Schließen" title="Schließen">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <div class="modal-body" id="shortcuts-modal-body">
+        <div class="shortcut-list">
+          <div class="shortcut-row">
+            <div class="shortcut-copy">
+              <span class="shortcut-name" data-i18n="shortcuts.toggleLabel">Sofort vorlesen / pausieren</span>
+              <span class="shortcut-sub" data-i18n="shortcuts.toggleSub">Spricht markierten Text (oder Zwischenablage) direkt los; erneutes Drücken pausiert.</span>
+            </div>
+            <button type="button" class="shortcut-pill-btn" id="btn-rec-toggle" data-i18n-aria="shortcuts.toggleLabel">⌥⇧↩</button>
+          </div>
+          <div class="shortcut-row">
+            <div class="shortcut-copy">
+              <span class="shortcut-name" data-i18n="shortcuts.prepareLabel">Erst im Overlay laden</span>
+              <span class="shortcut-sub" data-i18n="shortcuts.prepareSub">Öffnet markierten Text (oder Zwischenablage) still im Overlay zum Prüfen oder Wort-Klick.</span>
+            </div>
+            <button type="button" class="shortcut-pill-btn" id="btn-rec-prepare" data-i18n-aria="shortcuts.prepareLabel">⌥⇧V</button>
+          </div>
+        </div>
+
+        <p class="feedback-line" id="shortcuts-feedback" aria-live="polite"></p>
+
+        <div class="access-card">
+          <div class="access-head">
+            <span class="shortcut-name" data-i18n="shortcuts.axTitle">Direkt markierten Text nutzen (ohne ⌘C)</span>
+            <span class="state-badge is-neutral" id="shortcuts-ax-badge" data-i18n="shortcuts.axNeeded">Freigabe nötig</span>
+          </div>
+          <p class="shortcut-sub" id="shortcuts-ax-desc" data-i18n="shortcuts.axDesc">Erfasst markierten Text direkt aus Browsern, PDFs und Apps ohne ⌘C. Falls der Schalter nach einem App-Update bereits aktiv aussieht, in Bedienungshilfen einmal aus- und wieder einschalten.</p>
+          <div class="access-actions">
+            <button type="button" class="secondary-btn" id="btn-grant-accessibility" data-i18n="shortcuts.axButton">Bedienungshilfen öffnen</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-foot">
+        <div class="modal-foot-left">
+          <button type="button" class="ghost-btn" id="btn-shortcuts-reset" data-i18n="shortcuts.reset">Standard</button>
+          <button type="button" class="secondary-btn" id="btn-shortcuts-macos" data-i18n="shortcuts.openMacos">macOS Tastatur…</button>
+        </div>
+        <button type="button" class="primary-btn" id="btn-shortcuts-confirm" data-i18n="shortcuts.confirm">Bestätigen</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="reader-sync.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
