@@ -2,6 +2,7 @@
 """Warm Unix-socket TTS daemon for KittenTTS 2 (Apple Silicon Pure-MLX Zero-PyTorch, isolated idle-TTL worker, ONNX-first)."""
 
 import base64
+from contextlib import contextmanager
 import ctypes
 import fcntl
 import gc
@@ -138,7 +139,7 @@ def estimate_model_profiles(hw: dict) -> dict:
         # Base M1 (68 GB/s), M2 (100 GB/s), M3 (100 GB/s), M4 (120 GB/s)
         bw_factor = 0.62 if ("m4" in chip or "m5" in chip) else (0.52 if ("m2" in chip or "m3" in chip) else 0.38)
 
-    cpu_factor = max(0.55, min(1.35, (p_cores / 6.0) * (1.12 if ("m4" in chip or "m3" in chip) else 1.0)))
+    cpu_factor = max(0.55, min(1.35, (p_cores / 6.0) * (1.12 if ("m5" in chip or "m4" in chip or "m3" in chip) else 1.0)))
     ternary_ram_mb = 1055 if ram_gb <= 16 else 1110
     ternary_fit = "tight" if ram_gb <= 10 else ("good" if ram_gb <= 16 else "optimal")
 
@@ -182,19 +183,23 @@ def estimate_model_profiles(hw: dict) -> dict:
 
 
 def _mini_threads_for_pcores(p_cores: int) -> int:
-    """Use 6 P-core threads on 6+ P-core Apple Silicon Macs (measured -19% Mini latency & lower RAM)."""
+    """Scale P-core ONNX threads dynamically across Base/Pro/Max/Ultra without cross-die UltraFusion penalty."""
     if p_cores <= 4:
         return max(2, p_cores - 1)
     if p_cores == 5:
         return 4
-    return 6
+    if p_cores < 10:
+        return 6
+    return 8
 
 
 def detect_hardware_profile() -> dict:
-    """Auto-tune threads, caches, and Idle-TTL across Apple M1-M4 (8 GB Air to 192 GB Ultra) & Intel Macs."""
+    """Auto-tune threads, caches, and Idle-TTL across Apple M1-M5+ (8 GB Air to 192 GB Ultra) & Intel Macs."""
     total_cores = os.cpu_count() or 4
     p_cores = max(1, total_cores // 2)
     e_cores = max(0, total_cores - p_cores)
+    p_cluster: int | None = None
+    e_cluster: int | None = None
     ram_gb = 16
     chip = platform.processor() or platform.machine()
 
@@ -212,10 +217,16 @@ def detect_hardware_profile() -> dict:
                 chip = brand
             pc = _sysctl_int(libc, "hw.perflevel0.physicalcpu")
             ec = _sysctl_int(libc, "hw.perflevel1.physicalcpu")
+            pcl = _sysctl_int(libc, "hw.perflevel0.cpusperl2")
+            ecl = _sysctl_int(libc, "hw.perflevel1.cpusperl2")
             if pc:
                 p_cores = pc
             if ec is not None:
                 e_cores = ec
+            if pcl:
+                p_cluster = pcl
+            if ecl:
+                e_cluster = ecl
         except Exception:
             pass
 
@@ -227,7 +238,7 @@ def detect_hardware_profile() -> dict:
     elif ram_gb <= 26:
         tier = "balanced"
         idle_ttl_s = 120
-        mlx_cache_limit_mb = 128
+        mlx_cache_limit_mb = 64 if ram_gb <= 16 else 128
         max_ref_cache = 4
     else:
         tier = "studio"
@@ -245,7 +256,8 @@ def detect_hardware_profile() -> dict:
     if IS_APPLE_SILICON:
         env_ecores = os.environ.get("KITTEN_NANO_ECORES", "1").strip().lower()
         nano_use_ecores = (e_cores >= 2) and (env_ecores not in ("0", "false", "no"))
-        nano_threads = min(4, max(2, e_cores)) if nano_use_ecores else min(4, max(2, p_cores))
+        e_width = e_cluster if (e_cluster and e_cluster > 0) else e_cores
+        nano_threads = min(4, max(2, e_width)) if nano_use_ecores else min(4, max(2, p_cores))
         mini_threads = _mini_threads_for_pcores(p_cores)
     else:
         nano_use_ecores = False
@@ -255,6 +267,12 @@ def detect_hardware_profile() -> dict:
     env_nt = os.environ.get("KITTEN_NANO_THREADS")
     if env_nt and env_nt.isdigit():
         nano_threads = max(1, min(total_cores, int(env_nt)))
+        if nano_use_ecores and e_cores > 0 and nano_threads > e_cores:
+            nano_use_ecores = False
+
+    env_mt = os.environ.get("KITTEN_MINI_THREADS")
+    if env_mt and env_mt.isdigit():
+        mini_threads = max(1, min(total_cores, int(env_mt)))
 
     prof = {
         "chip": chip,
@@ -264,6 +282,8 @@ def detect_hardware_profile() -> dict:
         "totalCores": total_cores,
         "pCores": p_cores,
         "eCores": e_cores,
+        "pCluster": p_cluster,
+        "eCluster": e_cluster,
         "nanoThreads": nano_threads,
         "nanoUseECores": nano_use_ecores,
         "miniThreads": mini_threads,
@@ -332,7 +352,7 @@ def get_engine_status(bundled_nano_dir: str | None) -> dict:
     nano_mb = round(_dir_size_bytes(bundled_nano_dir) / (1024 * 1024)) if bundled_nano_dir else 0
     return {
         "mode": "ready" if mlx_ok else "onnx-only",
-        "engineType": "pure-mlx",
+        "engineType": "pure-mlx" if mlx_ok else "onnx",
         "source": "bundled" if mlx_ok else "none",
         "mlxAvailable": mlx_ok,
         "ternaryReady": mlx_ok,
@@ -371,17 +391,46 @@ class ModelManager:
         self.tts = None
         self._offline: bool = False
 
+    @staticmethod
+    def _env_offline_enabled() -> bool:
+        return (os.environ.get("HF_HUB_OFFLINE") or "").strip().lower() in ("1", "true", "yes", "on")
+
     def _set_offline(self, offline: bool) -> None:
         self._offline = bool(offline)
         if offline:
             os.environ["HF_HUB_OFFLINE"] = "1"
         else:
             os.environ.pop("HF_HUB_OFFLINE", None)
+        hf_const = sys.modules.get("huggingface_hub.constants")
+        if hf_const is None:
+            try:
+                import huggingface_hub.constants as hf_const
+            except Exception:
+                hf_const = None
+        if hf_const is not None:
+            hf_const.HF_HUB_OFFLINE = bool(offline)
+
+    @contextmanager
+    def _offline_scope(self, offline: bool):
+        prev_flag = self._offline
+        prev_env = os.environ.get("HF_HUB_OFFLINE")
+        hf_const = sys.modules.get("huggingface_hub.constants")
+        prev_hf = getattr(hf_const, "HF_HUB_OFFLINE", None) if hf_const is not None else None
+        self._set_offline(offline)
         try:
-            import huggingface_hub.constants as hf_const
-            hf_const.HF_HUB_OFFLINE = offline
-        except Exception:
-            pass
+            yield
+        finally:
+            self._offline = prev_flag
+            if prev_env is None:
+                os.environ.pop("HF_HUB_OFFLINE", None)
+            else:
+                os.environ["HF_HUB_OFFLINE"] = prev_env
+            hf_const_now = sys.modules.get("huggingface_hub.constants")
+            if hf_const_now is not None:
+                if prev_hf is not None:
+                    hf_const_now.HF_HUB_OFFLINE = prev_hf
+                else:
+                    hf_const_now.HF_HUB_OFFLINE = (prev_env or "").strip().lower() in ("1", "true", "yes", "on")
 
     def _free_memory(self) -> None:
         gc.collect()
@@ -412,40 +461,116 @@ class ModelManager:
         if hasattr(tts, "frontend") and hasattr(tts.frontend, "_g2p") and "en" not in tts.frontend._g2p:
             tts.frontend._g2p["en"] = EspeakEnShim(tts.frontend.vocab)
 
+    @staticmethod
+    def _is_mini_onnx_model(tts, logical_id: str) -> bool:
+        cfg = getattr(tts, "config", None)
+        if isinstance(cfg, dict):
+            fam = str(cfg.get("family") or "").strip().lower()
+            if fam:
+                return fam == "mini"
+            name = str(cfg.get("name") or "").strip().lower()
+            if name:
+                return "mini" in name.split()
+        # Fallback only on basename / repo name — never on parent directories (e.g. /tmp/Mini Projekt/nano).
+        base = os.path.basename((logical_id or "").strip().rstrip("/")).lower()
+        return "mini" in base
+
+    @staticmethod
+    def _onnx_quality_candidates(lang_cfg: dict, req_q: str) -> list[tuple[str, str]]:
+        mfiles = lang_cfg.get("model_files") or {}
+        default_path = lang_cfg.get("model_file")
+
+        def _quality_label(fname: str) -> str:
+            for qname in ("int8", "int4"):
+                if mfiles.get(qname) == fname:
+                    return qname
+            low = fname.lower()
+            if "int4" in low or "q4" in low:
+                return "int4"
+            if "int8" in low or "q8" in low:
+                return "int8"
+            return "standard"
+
+        cands: list[tuple[str, str]] = []
+        seen: set[str] = set()
+        if req_q in ("int4", "int8") and req_q in mfiles:
+            f = mfiles[req_q]
+            if f and f not in seen:
+                cands.append((f, req_q))
+                seen.add(f)
+        if default_path and default_path not in seen:
+            cands.append((default_path, _quality_label(default_path)))
+            seen.add(default_path)
+        for alt_q in ("int8", "int4"):
+            f = mfiles.get(alt_q)
+            if f and f not in seen:
+                cands.append((f, alt_q))
+                seen.add(f)
+        return cands
+
+    @classmethod
+    def _resolve_local_onnx_quality(cls, tts, lang: str, req_q: str, target_dir: str) -> str:
+        if not target_dir or not os.path.isdir(target_dir):
+            return req_q
+        cfg = getattr(tts, "config", None)
+        langs = cfg.get("languages") if isinstance(cfg, dict) else None
+        if not isinstance(langs, dict) or not langs:
+            return req_q
+        lang_cfg = langs.get(lang) or langs.get("en") or next(iter(langs.values()))
+        if not isinstance(lang_cfg, dict):
+            return req_q
+        for fname, qlabel in cls._onnx_quality_candidates(lang_cfg, req_q):
+            if os.path.isfile(os.path.join(target_dir, fname)):
+                return qlabel
+        return req_q
+
     def _configure_onnx_session(self, tts, logical_id: str) -> None:
         """Apply Apple Silicon model-aware thread/QoS policy + ORT arena shrinkage (reclaims ~220 MB phys_footprint)."""
         if not hasattr(tts, "_session") or not hasattr(tts, "_sessions"):
             return
-        is_mini = "mini" in (logical_id or "").lower()
+        is_mini = self._is_mini_onnx_model(tts, logical_id)
         threads = int(self.hw["miniThreads"] if is_mini else self.hw["nanoThreads"])
         use_utility_qos = bool((not is_mini) and self.hw["nanoUseECores"])
         _apply_macos_qos(utility=use_utility_qos)
+
+        resolved_by_req: dict[tuple[str, str], tuple[str, str]] = {}
 
         def _lean_session(lang):
             import onnxruntime as ort
 
             lang_cfg = tts.config["languages"][lang]
             req_q = getattr(tts, "_active_quality", "standard")
-            mfiles = lang_cfg.get("model_files") or {}
-            default_path = lang_cfg.get("model_file")
-            candidates: list[str] = []
-            if req_q in ("int4", "int8") and req_q in mfiles:
-                candidates.append(mfiles[req_q])
-            if default_path and default_path not in candidates:
-                candidates.append(default_path)
-            for alt_q in ("int8", "int4"):
-                cand = mfiles.get(alt_q)
-                if cand and cand not in candidates:
-                    candidates.append(cand)
-            path = candidates[0]
-            for cand in candidates:
+            cache_key = (lang, req_q)
+            cached = resolved_by_req.get(cache_key)
+            if cached is not None:
+                path, actual_q = cached
+                if path in tts._sessions:
+                    tts._active_quality = actual_q
+                    tts._loaded_quality = actual_q
+                    self.loaded_quality = actual_q
+                    return tts._sessions[path]
+
+            candidates = self._onnx_quality_candidates(lang_cfg, req_q)
+            path, actual_q = candidates[0]
+            resolved_p: str | None = None
+            last_exc: Exception | None = None
+            for cand_path, cand_q in candidates:
                 try:
-                    resolved_p = tts._fetch(cand)
-                    if resolved_p and os.path.isfile(resolved_p):
-                        path = cand
+                    fp = tts._fetch(cand_path)
+                    if fp and os.path.isfile(fp):
+                        path, actual_q = cand_path, cand_q
+                        resolved_p = fp
                         break
-                except Exception:
+                except Exception as exc:
+                    if last_exc is None:
+                        last_exc = exc
                     continue
+
+            if resolved_p is None:
+                if last_exc is not None:
+                    raise last_exc
+                resolved_p = tts._fetch(path)
+
             if path not in tts._sessions:
                 # Keep one quantization session resident per worker to avoid holding int8 + int4 simultaneously.
                 tts._sessions.clear()
@@ -457,8 +582,13 @@ class ModelManager:
                 so.intra_op_num_threads = threads
                 so.inter_op_num_threads = 1
                 tts._sessions[path] = ort.InferenceSession(
-                    tts._fetch(path), so, providers=["CPUExecutionProvider"]
+                    resolved_p, so, providers=["CPUExecutionProvider"]
                 )
+            resolved_by_req[cache_key] = (path, actual_q)
+            resolved_by_req[(lang, actual_q)] = (path, actual_q)
+            tts._active_quality = actual_q
+            tts._loaded_quality = actual_q
+            self.loaded_quality = actual_q
             return tts._sessions[path]
 
         tts.threads = threads
@@ -490,7 +620,7 @@ class ModelManager:
         _apply_macos_qos(utility=False)
         import mlx.core as mx
         ram_gb = int(self.hw["ramGB"])
-        cache_mb = 64 if ram_gb <= 16 else int(self.hw["mlxCacheLimitMB"])
+        cache_mb = int(self.hw["mlxCacheLimitMB"])
         mx.set_cache_limit(cache_mb * 1024 * 1024)
         here = os.path.dirname(os.path.abspath(__file__))
         if here not in sys.path:
@@ -588,9 +718,10 @@ class ModelManager:
                 self.loaded_quality = req_q
                 return self.tts
             if hasattr(self.tts, "_sessions"):
-                # ONNX Tiny: switch int4 / int8 session cleanly in-place.
-                self.tts._active_quality = req_q
-                self.loaded_quality = req_q
+                # ONNX Tiny: switch int4 / int8 session cleanly in-place with honest local quality tracking.
+                eff_q = self._resolve_local_onnx_quality(self.tts, lang, req_q, resolved)
+                self.tts._active_quality = eff_q
+                self.loaded_quality = eff_q
                 return self.tts
             if self.loaded_quality == req_q:
                 return self.tts
@@ -605,23 +736,25 @@ class ModelManager:
 
         # Local bundled Nano needs zero Hub calls; remote models try local cache first.
         is_local_dir = os.path.isdir(resolved)
-        self._set_offline(True)
-        try:
-            tts = self._load_tts(resolved, logical_id=logical_id, quality=req_q)
-        except (ImportError, SyntaxError):
-            raise
-        except Exception:
-            if is_local_dir or not allow_online:
+        allow_remote_retry = allow_online and (not is_local_dir) and (not self._env_offline_enabled())
+        with self._offline_scope(True):
+            try:
+                tts = self._load_tts(resolved, logical_id=logical_id, quality=req_q)
+            except (ImportError, SyntaxError):
                 raise
-            self._set_offline(False)
-            tts = self._load_tts(resolved, logical_id=logical_id, quality=req_q)
-        finally:
-            self._set_offline(False)
+            except Exception:
+                if not allow_remote_retry:
+                    raise
+                with self._offline_scope(False):
+                    tts = self._load_tts(resolved, logical_id=logical_id, quality=req_q)
 
+        eff_q = self._resolve_local_onnx_quality(tts, lang, req_q, resolved) if hasattr(tts, "_sessions") else req_q
+        if hasattr(tts, "_sessions"):
+            tts._active_quality = eff_q
         self.tts = tts
         self.model_id = logical_id
         self.loaded_target = resolved
-        self.loaded_quality = req_q
+        self.loaded_quality = eff_q
         return tts
 
     def unload(self, model_id: str) -> None:
@@ -1068,26 +1201,41 @@ def _synthesize_tiny_with_timings(
     return trimmed, sr, word_ends_ms
 
 
-def synthesize_to_wav(
+def _should_retry_online(exc: Exception, is_local_dir: bool) -> bool:
+    """Retry online only for remote HF cache-miss errors, never for local or corrupt-weight errors."""
+    if is_local_dir:
+        return False
+    mro_names = {cls.__name__ for cls in type(exc).__mro__}
+    return bool(
+        mro_names
+        & {
+            "LocalEntryNotFoundError",
+            "OfflineModeIsEnabled",
+            "CacheNotFound",
+            "CachedRepoTreeNotFoundError",
+        }
+    )
+
+
+def _run_non_streaming_tts(
     mgr: ModelManager,
-    model_id: str,
+    tts,
+    params,
     text: str,
     voice: str,
     lang: str,
     speed: float,
-    ref_audio: str,
-    ref_text: str,
+    ref_audio: str = "",
+    ref_text: str = "",
     normalize_model: bool = False,
-    quality: str = "standard",
-) -> tuple[str, int, list[int]]:
-    tts = mgr.get(model_id, lang=lang, quality=quality)
-    params = inspect.signature(tts.generate).parameters
+):
+    """Shared execution path for WAV export and non-streaming PCM (eliminates WAV/PCM drift)."""
     sr = int(getattr(tts, "sample_rate", 24000))
     word_ends_ms: list[int] = []
     already_trimmed = False
 
-    def _run():
-        nonlocal word_ends_ms, already_trimmed, sr
+    def _invoke():
+        nonlocal sr, word_ends_ms, already_trimmed
         if "reference" in params:
             # Flagship KittenTTS 2 (supports zero-shot voice cloning).
             if hasattr(tts, "transcriber") and hasattr(tts.transcriber, "set_language"):
@@ -1129,25 +1277,59 @@ def synthesize_to_wav(
             kwargs["voice"] = voice
         return tts.generate(text, **kwargs)
 
-    try:
-        mgr._set_offline(True)
-        audio = _run()
-    except FileNotFoundError:
-        raise
-    except Exception:
-        # Language weights might not be cached locally yet; retry online once.
-        mgr._set_offline(False)
-        audio = _run()
-    finally:
-        mgr._set_offline(False)
+    is_local_dir = os.path.isdir(mgr.loaded_target or "")
+    env_offline = mgr._env_offline_enabled()
+    with mgr._offline_scope(True):
+        try:
+            audio = _invoke()
+        except Exception as exc:
+            if env_offline or not _should_retry_online(exc, is_local_dir):
+                raise
+            # Remote language weights might not be cached locally yet; retry online once.
+            with mgr._offline_scope(False):
+                audio = _invoke()
+    return audio, sr, word_ends_ms, already_trimmed
+
+
+def _evict_mlx_ref_caches(mgr: ModelManager, tts) -> None:
+    """Keep in-memory MLX reference caches bounded to `maxRefCache` across both WAV export and streaming."""
+    max_ref = max(0, int(mgr.hw["maxRefCache"]))
+    for cache_obj in (getattr(tts, "_reference_cache", None), getattr(getattr(tts, "codec", None), "_ref_cache", None)):
+        if isinstance(cache_obj, dict) and len(cache_obj) > max_ref:
+            while len(cache_obj) > max_ref:
+                cache_obj.pop(next(iter(cache_obj)))
+
+
+def synthesize_to_wav(
+    mgr: ModelManager,
+    model_id: str,
+    text: str,
+    voice: str,
+    lang: str,
+    speed: float,
+    ref_audio: str,
+    ref_text: str,
+    normalize_model: bool = False,
+    quality: str = "standard",
+) -> tuple[str, int, list[int]]:
+    tts = mgr.get(model_id, lang=lang, quality=quality)
+    params = inspect.signature(tts.generate).parameters
+    audio, sr, word_ends_ms, already_trimmed = _run_non_streaming_tts(
+        mgr,
+        tts,
+        params,
+        text,
+        voice,
+        lang,
+        speed,
+        ref_audio=ref_audio,
+        ref_text=ref_text,
+        normalize_model=normalize_model,
+    )
 
     if "reference" in params:
         # Keep in-memory reference caches bounded and release Metal scratch buffers on <=16 GB Macs.
-        max_ref = int(mgr.hw["maxRefCache"])
-        for cache_obj in (getattr(tts, "_reference_cache", None), getattr(getattr(tts, "codec", None), "_ref_cache", None)):
-            if isinstance(cache_obj, dict) and len(cache_obj) > max_ref:
-                while len(cache_obj) > max_ref:
-                    cache_obj.pop(next(iter(cache_obj)))
+        _evict_mlx_ref_caches(mgr, tts)
         if mgr.hw["ramGB"] <= 16:
             mgr._free_memory()
 
@@ -1246,56 +1428,37 @@ def synthesize_stream_pcm(
                 emitted = True
                 yield pcm_i16.tobytes(), sr, dur_ms, bool(is_fin), w_ends
 
+        is_local_dir = os.path.isdir(mgr.loaded_target or "")
+        env_offline = mgr._env_offline_enabled()
         try:
-            mgr._set_offline(True)
-            yield from _gen()
-        except FileNotFoundError:
-            raise
-        except Exception:
-            if emitted:
-                raise
-            mgr._set_offline(False)
-            yield from _gen()
+            with mgr._offline_scope(True):
+                try:
+                    yield from _gen()
+                except Exception as exc:
+                    if emitted or env_offline or not _should_retry_online(exc, is_local_dir):
+                        raise
+                    with mgr._offline_scope(False):
+                        yield from _gen()
         finally:
-            mgr._set_offline(False)
+            _evict_mlx_ref_caches(mgr, tts)
             if mgr.hw["ramGB"] <= 16:
                 mgr._free_memory()
         return
 
     # ONNX Nano/Mini or non-streaming models: single PCM frame + exact neural duration word timings!
     params = inspect.signature(tts.generate).parameters
-    word_ends_ms: list[int] = []
-    already_trimmed = False
-
-    def _run_once():
-        nonlocal sr, word_ends_ms, already_trimmed
-        if "language" in params:
-            avail = getattr(tts, "available_voices", {})
-            chosen_lang = lang if lang in avail else ("en" if "en" in avail else next(iter(avail), "de"))
-            if chosen_lang == "en":
-                mgr._attach_lightweight_en_g2p(tts)
-            lang_voices = avail.get(chosen_lang, [])
-            chosen_voice = voice if voice in lang_voices else (lang_voices[0] if lang_voices else voice)
-            if hasattr(tts, "frontend") and hasattr(tts, "_tokens") and hasattr(tts, "_run"):
-                audio_t, sr_t, w_ends = _synthesize_tiny_with_timings(tts, text, chosen_voice, chosen_lang, speed)
-                sr = sr_t
-                word_ends_ms = w_ends
-                already_trimmed = True
-                return audio_t
-            return tts.generate(text, voice=chosen_voice, language=chosen_lang, speed=speed)
-        kwargs = {"speed": speed}
-        if voice:
-            kwargs["voice"] = voice
-        return tts.generate(text, **kwargs)
-
-    try:
-        mgr._set_offline(True)
-        audio = _run_once()
-    except Exception:
-        mgr._set_offline(False)
-        audio = _run_once()
-    finally:
-        mgr._set_offline(False)
+    audio, sr, word_ends_ms, already_trimmed = _run_non_streaming_tts(
+        mgr,
+        tts,
+        params,
+        text,
+        voice,
+        lang,
+        speed,
+        ref_audio=ref_audio,
+        ref_text=ref_text,
+        normalize_model=normalize_model,
+    )
 
     trimmed = audio if already_trimmed else _trim_silence_array(audio, sr, trim_start=True, trim_end=True)
     if normalize_model:
@@ -1334,6 +1497,35 @@ def _write_voices_disk_cache(cache: dict) -> None:
         pass
 
 
+class _WorkerAppError(RuntimeError):
+    """Application-level error returned cleanly by a healthy inference worker."""
+
+
+class _ClientDisconnected(Exception):
+    """Raised when a streaming client closes its Unix socket mid-synthesis."""
+
+
+def _peer_closed(sock: socket.socket) -> bool:
+    """Return True if the remote Unix-socket peer closed its read end (survives SHUT_WR half-close)."""
+    try:
+        if hasattr(select, "kqueue"):
+            kq = select.kqueue()
+            try:
+                evs = kq.control(
+                    [select.kevent(sock.fileno(), filter=select.KQ_FILTER_WRITE, flags=select.KQ_EV_ADD | select.KQ_EV_ONESHOT)],
+                    1,
+                    0,
+                )
+                return any(bool(ev.flags & select.KQ_EV_EOF) for ev in evs)
+            finally:
+                kq.close()
+        po = select.poll()
+        po.register(sock.fileno(), select.POLLERR | select.POLLHUP)
+        return any(bool(fl & (select.POLLERR | select.POLLHUP)) for _, fl in po.poll(0))
+    except OSError:
+        return True
+
+
 class WorkerController:
     """Manages an isolated inference subprocess so model switches and idle TTL return 100% RAM to macOS."""
 
@@ -1342,29 +1534,34 @@ class WorkerController:
         self.proc: subprocess.Popen | None = None
         self.active_model: str | None = None
         self.last_active: float = 0.0
+        self._stdout_buf = bytearray()
 
     def is_alive(self) -> bool:
         return self.proc is not None and self.proc.poll() is None
 
-    def stop(self) -> None:
+    def stop(self, immediate: bool = False) -> None:
         proc = self.proc
         self.proc = None
         self.active_model = None
+        self._stdout_buf.clear()
         if proc is None:
             return
-        try:
-            if proc.poll() is None and proc.stdin is not None:
-                proc.stdin.write(json.dumps({"cmd": "QUIT"}) + "\n")
-                proc.stdin.flush()
-                proc.stdin.close()
-        except Exception:
-            pass
-        try:
-            proc.wait(timeout=1.5)
-        except Exception:
+        if not immediate:
+            try:
+                if proc.poll() is None and proc.stdin is not None:
+                    proc.stdin.write((json.dumps({"cmd": "QUIT"}) + "\n").encode("utf-8"))
+                    proc.stdin.flush()
+                    proc.stdin.close()
+            except Exception:
+                pass
+            try:
+                proc.wait(timeout=1.5)
+            except Exception:
+                immediate = True
+        if immediate and proc.poll() is None:
             try:
                 proc.terminate()
-                proc.wait(timeout=1.0)
+                proc.wait(timeout=0.35)
             except Exception:
                 try:
                     proc.kill()
@@ -1395,59 +1592,114 @@ class WorkerController:
             [sys.executable, "-B", os.path.abspath(__file__), "--worker"],
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
-            text=True,
-            encoding="utf-8",
-            bufsize=1,
+            bufsize=0,
             env=os.environ.copy(),
         )
-        self.active_model = target_model
+        self.active_model = None
+        self._stdout_buf.clear()
         self.last_active = time.monotonic()
+
+    def _readline(self, cancel_sock: socket.socket | None = None) -> str:
+        assert self.proc is not None and self.proc.stdout is not None
+        fd = self.proc.stdout.fileno()
+        watch_sock = cancel_sock
+        poll_half_closed = False
+        while True:
+            nl = self._stdout_buf.find(b"\n")
+            if nl != -1:
+                line = bytes(self._stdout_buf[: nl + 1])
+                del self._stdout_buf[: nl + 1]
+                return line.decode("utf-8")
+            if watch_sock is not None:
+                try:
+                    ready, _, _ = select.select([fd, watch_sock], [], [])
+                except InterruptedError:
+                    continue
+                if watch_sock in ready and fd not in ready:
+                    if _peer_closed(watch_sock):
+                        raise _ClientDisconnected()
+                    # Peer either half-closed (SHUT_WR) or sent extra bytes; stop waking on readability
+                    # and fall back to periodic EOF check so valid half-close clients still receive audio.
+                    watch_sock = None
+                    poll_half_closed = True
+                    continue
+            elif poll_half_closed and cancel_sock is not None:
+                try:
+                    ready, _, _ = select.select([fd], [], [], 0.05)
+                except InterruptedError:
+                    continue
+                if not ready:
+                    if _peer_closed(cancel_sock):
+                        raise _ClientDisconnected()
+                    continue
+            chunk = os.read(fd, 65536)
+            if not chunk:
+                if self._stdout_buf:
+                    line = bytes(self._stdout_buf)
+                    self._stdout_buf.clear()
+                    return line.decode("utf-8")
+                return ""
+            self._stdout_buf.extend(chunk)
 
     def call(self, payload: dict, target_model: str | None = None) -> dict:
         self._ensure_started(target_model)
         assert self.proc is not None and self.proc.stdin is not None and self.proc.stdout is not None
         try:
-            self.proc.stdin.write(json.dumps(payload, ensure_ascii=False) + "\n")
+            self.proc.stdin.write((json.dumps(payload, ensure_ascii=False) + "\n").encode("utf-8"))
             self.proc.stdin.flush()
-            raw = self.proc.stdout.readline()
+            raw = self._readline()
             if not raw:
                 raise RuntimeError("Inference-Worker unerwartet beendet")
             resp = json.loads(raw)
         except Exception:
-            self.stop()
+            self.stop(immediate=True)
             raise
-        if target_model:
+        if target_model and resp.get("ok"):
             self.active_model = target_model
         self.last_active = time.monotonic()
         return resp
 
-    def call_stream(self, payload: dict, target_model: str | None = None):
+    def call_stream(
+        self,
+        payload: dict,
+        target_model: str | None = None,
+        cancel_sock: socket.socket | None = None,
+    ):
         """Stream multi-line JSON responses (`chunk`...`end`) from the isolated worker."""
         self._ensure_started(target_model)
         assert self.proc is not None and self.proc.stdin is not None and self.proc.stdout is not None
+        finished = False
         try:
-            self.proc.stdin.write(json.dumps(payload, ensure_ascii=False) + "\n")
+            self.proc.stdin.write((json.dumps(payload, ensure_ascii=False) + "\n").encode("utf-8"))
             self.proc.stdin.flush()
             while True:
-                raw = self.proc.stdout.readline()
+                raw = self._readline(cancel_sock=cancel_sock)
                 if not raw:
                     raise RuntimeError("Inference-Worker unerwartet beendet")
                 msg = json.loads(raw)
                 if not msg.get("ok", True):
-                    raise RuntimeError(msg.get("error") or "stream synthesis failed")
+                    finished = True
+                    self.last_active = time.monotonic()
+                    raise _WorkerAppError(msg.get("error") or "stream synthesis failed")
                 mtype = msg.get("type")
                 if mtype == "chunk":
+                    if target_model:
+                        self.active_model = target_model
+                    self.last_active = time.monotonic()
                     yield msg
                 elif mtype == "end":
+                    finished = True
+                    if target_model:
+                        self.active_model = target_model
+                    self.last_active = time.monotonic()
                     break
                 else:
                     raise RuntimeError(f"Unerwartete Stream-Nachricht: {mtype}")
-        except Exception:
-            self.stop()
+        except _WorkerAppError:
             raise
-        if target_model:
-            self.active_model = target_model
-        self.last_active = time.monotonic()
+        finally:
+            if not finished:
+                self.stop(immediate=True)
 
 
 def run_worker() -> None:
@@ -1728,14 +1980,11 @@ def run_download_stream(repo_id: str, lang: str) -> None:
                 req_lang = lang or DEFAULT_LANG
                 check_lang = req_lang if req_lang in langs_cfg else ("en" if "en" in langs_cfg else next(iter(langs_cfg)))
                 entry = langs_cfg.get(check_lang) or {}
-                mgr._set_offline(True)
-                try:
+                with mgr._offline_scope(True):
                     for key in ("model_file", "voices"):
                         fname = entry.get(key)
                         if isinstance(fname, str) and fname.strip():
                             tts._fetch(fname.strip())
-                finally:
-                    mgr._set_offline(False)
         mgr.unload(repo)
     except Exception as exc:
         stop_ev.set()
@@ -1923,7 +2172,7 @@ def main() -> None:
                     continue
                 header_sent = False
                 client_dead = False
-                for msg in worker.call_stream(
+                stream_gen = worker.call_stream(
                     {
                         "cmd": "SYNTH_STREAM",
                         "model": model_id,
@@ -1938,23 +2187,32 @@ def main() -> None:
                         "text": text,
                     },
                     target_model=model_id,
-                ):
-                    if client_dead:
-                        continue
-                    pcm_raw = base64.b64decode(msg["pcm_b64"])
-                    sr = int(msg.get("sr") or 24000)
-                    dur_ms = int(msg.get("duration_ms") or 1)
-                    is_fin = 1 if msg.get("is_final") else 0
-                    w_ends = msg.get("word_ends_ms") or []
-                    w_csv = ",".join(str(int(x)) for x in w_ends) if w_ends else ""
-                    try:
-                        if not header_sent:
-                            conn.sendall(f"STREAM\t{sr}\t1\n".encode("utf-8"))
-                            header_sent = True
-                        conn.sendall(f"CHUNK\t{len(pcm_raw)}\t{dur_ms}\t{is_fin}\t{w_csv}\n".encode("utf-8"))
-                        conn.sendall(pcm_raw)
-                    except OSError:
-                        client_dead = True
+                    cancel_sock=conn,
+                )
+                try:
+                    for msg in stream_gen:
+                        if client_dead:
+                            continue
+                        pcm_raw = base64.b64decode(msg["pcm_b64"])
+                        sr = int(msg.get("sr") or 24000)
+                        dur_ms = int(msg.get("duration_ms") or 1)
+                        is_fin = 1 if msg.get("is_final") else 0
+                        w_ends = msg.get("word_ends_ms") or []
+                        w_csv = ",".join(str(int(x)) for x in w_ends) if w_ends else ""
+                        try:
+                            if not header_sent:
+                                conn.sendall(f"STREAM\t{sr}\t1\n".encode("utf-8"))
+                                header_sent = True
+                            conn.sendall(f"CHUNK\t{len(pcm_raw)}\t{dur_ms}\t{is_fin}\t{w_csv}\n".encode("utf-8"))
+                            conn.sendall(pcm_raw)
+                        except OSError:
+                            client_dead = True
+                            if not is_fin:
+                                break
+                except _ClientDisconnected:
+                    client_dead = True
+                finally:
+                    stream_gen.close()
                 if not client_dead:
                     try:
                         if not header_sent:

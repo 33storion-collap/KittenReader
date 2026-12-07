@@ -5,6 +5,21 @@ Format orientiert an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 [English](CHANGELOG.md) · **Deutsch**
 
+## [0.0.12] - 2026-12-07
+
+Closed-Beta-Update für Apple Silicon (`macOS 14.0+`, `arm64`).
+
+### Neu
+
+- **Apple-Silicon-Skalierung (Max/Ultra):** P-/E-Core-Cluster werden dynamisch ausgelesen; Mini-/Supertonic-ONNX-Threads skalieren ab 10 P-Kernen auf bis zu 8 Threads.
+
+### Behoben
+
+- **Stopp & Daemon-Stabilität verbessert:** Abbrüche bei mehrteiliger Pure-MLX-Wiedergabe beenden die Synthese sofort statt Folgeaufträge zu blockieren; Modellfehler hindern Streaming-Worker nicht mehr.
+- **ONNX-Profilwahl & Ladeverhalten:** Erkennt Nano vs. Mini über Modellmetadaten statt übergeordneter Ordnernamen, vermeidet doppelte Dateisuchen sowie zweifaches Laden defekter Gewichte.
+- **Pure-MLX-Streaming & Stimmreferenzen:** Begrenzt den Referenz-Cache auch beim Streaming, lädt überschriebene oder sprachgewechselte Voice-Cloning-Samples neu und gleicht Pausen, Abschlussmarkierungen sowie Wortzeiten an den WAV-Export an.
+- **Textaufteilung, Währungen & TXT-/Markdown-Import:** Teilt lange Absätze ohne Satzzeichen an Wortgrenzen, normalisiert USD-/EUR-Beträge mit Tausendertrennzeichen (`$1,000.50`, `1.000,50 €`), erhält alleinstehende Zahlenzeilen (`2026`, `12345`) und dekodiert UTF-16-/UTF-32-BOM-Dateien sauber ohne Nullbytes.
+
 ## [0.0.11] - 2026-12-06
 
 Closed-Beta-Update für Apple Silicon (`macOS 14.0+`, `arm64`).

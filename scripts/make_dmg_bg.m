@@ -2,7 +2,7 @@
 // Matches KittenReader's exact theme palettes from ui/tokens.css (default: smokyFire dark).
 // Build & run:
 //   clang -O2 -fobjc-arc -Wall -Wextra -Werror -framework Cocoa scripts/make_dmg_bg.m -o /tmp/make_dmg_bg
-//   /tmp/make_dmg_bg --out <path.tiff> [--version 0.0.11] [--theme smokyFire|pineEmber|obsidianPlum] [--preview-png <path.png>]
+//   /tmp/make_dmg_bg --out <path.tiff> [--version 0.0.12] [--theme smokyFire|pineEmber|obsidianPlum] [--preview-png <path.png>]
 
 #import <Cocoa/Cocoa.h>
 
@@ -408,7 +408,7 @@ int main(int argc, const char *argv[]) {
     @autoreleasepool {
         NSString *outTiff = @"";
         NSString *previewPng = @"";
-        NSString *version = @"0.0.11";
+        NSString *version = @"0.0.12";
         NSString *theme = @"smokyFire";
 
         for (int i = 1; i < argc; i++) {
@@ -424,7 +424,7 @@ int main(int argc, const char *argv[]) {
             }
         }
         if (outTiff.length == 0) {
-            fprintf(stderr, "Usage: make_dmg_bg --out <path.tiff> [--version 0.0.11] [--theme smokyFire|pineEmber|obsidianPlum] [--preview-png <path.png>]\n");
+            fprintf(stderr, "Usage: make_dmg_bg --out <path.tiff> [--version 0.0.12] [--theme smokyFire|pineEmber|obsidianPlum] [--preview-png <path.png>]\n");
             return 2;
         }
 

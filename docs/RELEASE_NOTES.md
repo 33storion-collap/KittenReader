@@ -1,26 +1,26 @@
-# KittenReader v0.0.11 · Release Notes (EN / DE)
+# KittenReader v0.0.12 · Release Notes (EN / DE)
 
 ---
 
 ## English
 
-### KittenReader v0.0.11 (Beta · macOS 14+ · Apple Silicon)
+### KittenReader v0.0.12 (Beta · macOS 14+ · Apple Silicon)
 
 **KittenReader** is a lightweight, native macOS text-to-speech reader for Apple Silicon. Read selected text in any app, documents (PDF, EPUB, Markdown, RTF, TXT) and web articles aloud with word-level highlighting and a floating overlay.
 
-#### Highlights
+#### What's New in v0.0.12
 
-- **Read anywhere:** Trigger global shortcuts (`⌥⇧↩` / `⌥⇧V`) to read or prepare selected text (with optional macOS Accessibility permission, or clipboard/Services fallback).
-- **Offline Nano + optional models:** Includes **KittenTTS 2 Nano** (EN & DE) offline out of the box; optionally download **Mini** (15 languages), **Supertonic 3** (31 languages, 44.1 kHz) or **Ternary / Voice Cloning** (16 languages, 115 voices + 5-30 s voice cloning on Apple MLX) inside the app. Language and voice menus adapt automatically per model.
-- **Audio export & native polish:** Export **M4A**, **WAV 16-bit** or **WAV 24-bit** with `-16 LUFS` loudness normalization, true-peak limiting and pitch-preserving export speed; includes 3 themes (**Smoky Fire**, **Pine & Ember**, **Obsidian Plum**), Finder *Open With* and **Reset to defaults**.
+- **Apple Silicon scaling (Max/Ultra):** Dynamically reads P-/E-core clusters and scales Mini/Supertonic ONNX threads up to 8 threads on 10+ P-core chips.
+- **Instant stop & daemon stability:** Aborting multi-chunk Pure-MLX playback stops synthesis immediately instead of blocking subsequent requests; model errors no longer disrupt streaming workers and `HF_HUB_OFFLINE=1` is preserved.
+- **ONNX profile selection & loading:** Identifies Nano vs. Mini via model metadata instead of parent folder names, eliminating redundant file lookups and double loads of corrupted weights.
+- **Pure-MLX streaming & voice references:** Enforces the reference cache limit during streaming, reloads overwritten or language-switched voice-cloning samples, and aligns inter-chunk gaps, completion markers and word timings with WAV export.
+- **Text splitting, currency & TXT/Markdown import:** Splits long unpunctuated paragraphs cleanly at word boundaries, normalizes thousands-separated USD/EUR amounts (`$1,000.50`, `1.000,50 €`), preserves standalone numeric lines (`2026`, `12345`), and decodes UTF-16/UTF-32 BOM files cleanly without NUL bytes.
 
-#### Downloads & Checksums
+#### Downloads
 
-| File | SHA-256 |
-| --- | --- |
-| `KittenReader-0.0.11-arm64.dmg` | `50b1818a9d795e94973ad728e2ab4dd6c2ac3cd2150773542d3b4a9797f33e51` |
-| `KittenReader-0.0.11-arm64.zip` | `9a31d6438ea3be74669abea38225561fc86f35a23582dedd6135687021d89322` |
-| `SHA256SUMS.txt` | Checksum manifest for both archives |
+- `KittenReader-0.0.12-arm64.dmg` — Styled macOS installer (drag **KittenReader.app** into **Applications**)
+- `KittenReader-0.0.12-arm64.zip` — Standalone app archive
+- `SHA256SUMS.txt` — Checksum manifest for verification (`shasum -a 256 -c SHA256SUMS.txt`)
 
 #### Requirements & First Launch
 
@@ -35,23 +35,23 @@
 
 ## Deutsch
 
-### KittenReader v0.0.11 (Beta · macOS 14+ · Apple Silicon)
+### KittenReader v0.0.12 (Beta · macOS 14+ · Apple Silicon)
 
 **KittenReader** ist eine schlanke, native macOS-Vorlese-App für Apple Silicon. Liest markierten Text aus anderen Apps, Dokumente (PDF, EPUB, Markdown, RTF, TXT) sowie Webartikel lokal mit Wortmarkierung und schwebendem Overlay vor.
 
-#### Highlights
+#### Neu & behoben in v0.0.12
 
-- **Überall vorlesen:** Globale Tastenkürzel (`⌥⇧↩` / `⌥⇧V`) lesen markierten Text direkt vor oder laden ihn ins Overlay (mit optionaler Bedienungshilfen-Freigabe oder Zwischenablage-/Dienste-Fallback).
-- **Offline-Nano + optionale Modelle:** **KittenTTS 2 Nano** (DE & EN) ist direkt integriert; **Mini** (15 Sprachen), **Supertonic 3** (31 Sprachen, 44,1 kHz) und **Ternary / Voice Cloning** (16 Sprachen, 115 Stimmen + 5-30 s eigene Stimme auf Apple MLX) lassen sich in der App nachladen. Sprach- und Stimmenmenüs passen sich automatisch an jedes Modell an.
-- **Audio-Export & macOS-Integration:** Export als **M4A**, **WAV 16-Bit** oder **WAV 24-Bit** mit `-16 LUFS`-Normalisierung, Limiter und tonhöhenerhaltendem Export-Tempo; inklusive 3 Farbschemata (**Smoky Fire**, **Pine & Ember**, **Obsidian Plum**), Finder *Öffnen mit* und **Auf Standard zurücksetzen**.
+- **Apple-Silicon-Skalierung (Max/Ultra):** P-/E-Core-Cluster werden dynamisch ausgelesen; Mini-/Supertonic-ONNX-Threads skalieren ab 10 P-Kernen auf bis zu 8 Threads.
+- **Stopp & Daemon-Stabilität verbessert:** Abbrüche bei mehrteiliger Pure-MLX-Wiedergabe beenden die Synthese sofort statt Folgeaufträge zu blockieren; Modellfehler hindern Streaming-Worker nicht mehr und `HF_HUB_OFFLINE=1` bleibt erhalten.
+- **ONNX-Profilwahl & Ladeverhalten:** Erkennt Nano vs. Mini über Modellmetadaten statt übergeordneter Ordnernamen, vermeidet doppelte Dateisuchen sowie zweifaches Laden defekter Gewichte.
+- **Pure-MLX-Streaming & Stimmreferenzen:** Begrenzt den Referenz-Cache auch beim Streaming, lädt überschriebene oder sprachgewechselte Voice-Cloning-Samples neu und gleicht Pausen, Abschlussmarkierungen sowie Wortzeiten an den WAV-Export an.
+- **Textaufteilung, Währungen & TXT-/Markdown-Import:** Teilt lange Absätze ohne Satzzeichen an Wortgrenzen, normalisiert USD-/EUR-Beträge mit Tausendertrennzeichen (`$1,000.50`, `1.000,50 €`), erhält alleinstehende Zahlenzeilen (`2026`, `12345`) und dekodiert UTF-16-/UTF-32-BOM-Dateien sauber ohne Nullbytes.
 
-#### Downloads & Prüfsummen
+#### Downloads
 
-| Datei | SHA-256 |
-| --- | --- |
-| `KittenReader-0.0.11-arm64.dmg` | `50b1818a9d795e94973ad728e2ab4dd6c2ac3cd2150773542d3b4a9797f33e51` |
-| `KittenReader-0.0.11-arm64.zip` | `9a31d6438ea3be74669abea38225561fc86f35a23582dedd6135687021d89322` |
-| `SHA256SUMS.txt` | Prüfsummendatei für beide Archive |
+- `KittenReader-0.0.12-arm64.dmg` — macOS-Installer (**KittenReader.app** in **Programme** ziehen)
+- `KittenReader-0.0.12-arm64.zip` — Eigenständiges App-Archiv
+- `SHA256SUMS.txt` — Prüfsummendatei zur Verifikation (`shasum -a 256 -c SHA256SUMS.txt`)
 
 #### Voraussetzungen & erster Start
 

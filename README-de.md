@@ -6,7 +6,7 @@
     Entwickelt für den schnellen täglichen Einsatz mit Fokus auf geringen RAM- und Energieverbrauch.
   </p>
   <p>
-    <a href="https://github.com/33storion-collap/KittenReader/releases"><img src="https://img.shields.io/badge/Version-0.0.11%20(Beta)-FF9408?style=flat-square&labelColor=18120D" alt="Version 0.0.11 Beta"></a>
+    <a href="https://github.com/33storion-collap/KittenReader/releases"><img src="https://img.shields.io/badge/Version-0.0.12%20(Beta)-FF9408?style=flat-square&labelColor=18120D" alt="Version 0.0.12 Beta"></a>
     <img src="https://img.shields.io/badge/macOS-14%2B%20Apple%20Silicon-221A13?style=flat-square&labelColor=18120D" alt="macOS 14+ Apple Silicon">
     <img src="https://img.shields.io/badge/TTS-Lokal%20(ONNX%20%26%20MLX)-221A13?style=flat-square&labelColor=18120D" alt="Lokales TTS (ONNX und MLX)">
     <a href="LICENSE"><img src="https://img.shields.io/badge/Lizenz-MIT-221A13?style=flat-square&labelColor=18120D" alt="MIT-Lizenz"></a>
@@ -116,8 +116,8 @@ Die Sprachauswahl passt sich nach jedem Laden oder Wechseln eines Modells automa
 
 Lade das aktuelle Apple-Silicon-Paket von [GitHub Releases](https://github.com/33storion-collap/KittenReader/releases) herunter:
 
-1. **DMG-Installer** (`KittenReader-0.0.11-arm64.dmg`): Image öffnen und `KittenReader.app` nach **Programme** (`Applications`) ziehen.
-   **ZIP-Archiv** (`KittenReader-0.0.11-arm64.zip`): Entpacken und `KittenReader.app` nach **Programme** verschieben.
+1. **DMG-Installer** (`KittenReader-0.0.12-arm64.dmg`): Image öffnen und `KittenReader.app` nach **Programme** (`Applications`) ziehen.
+   **ZIP-Archiv** (`KittenReader-0.0.12-arm64.zip`): Entpacken und `KittenReader.app` nach **Programme** verschieben.
 2. **Erster Start:** Pakete aus diesem Repository sind **ad-hoc signiert und nicht von Apple notarisiert**. Falls macOS Gatekeeper beim ersten Start warnt, die App unter **Systemeinstellungen -> Datenschutz & Sicherheit -> Dennoch öffnen** freigeben ([Apple-Hilfe](https://support.apple.com/de-de/102445)).
 
 *(In-App-Updates prüfen ihre SHA-256-Prüfsumme automatisch. Für manuelle Prüfungen des Erstdownloads liegt jedem Release eine `SHA256SUMS.txt` bei.)*

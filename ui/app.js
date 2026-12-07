@@ -481,10 +481,10 @@
     speaking: false,
     error: false,
     versions: {
-      app: "0.0.11",
+      app: "0.0.12",
       kittenml: "0.9.8",
       python: "3.12",
-      rust: "kitten-read 0.0.11 (arm64)"
+      rust: "kitten-read 0.0.12 (arm64)"
     },
     update: {
       checking: false,
@@ -1653,7 +1653,7 @@
     const u = state.update || {};
     const v = state.versions || {};
 
-    const appVer = `v${v.app || "0.0.11"}`;
+    const appVer = `v${v.app || "0.0.12"}`;
     const bundledRt = !!u.bundledRuntime;
     const appAvail = !!u.appUpdateAvailable;
     const engAvail = !bundledRt && !!u.updateAvailable;
@@ -1678,7 +1678,7 @@
     $("about-engine-latest").textContent = u.latestVersion ? `kittenml ${u.latestVersion}` : "-";
     $("about-last-checked").textContent = u.lastChecked || (state.uiLang === "en" ? "Not yet checked" : "Noch nicht geprüft");
     $("about-python-ver").textContent = `Python ${v.python || "3.12"} · ${t("about.onnxBase")}`;
-    $("about-rust-ver").textContent = v.rust || "kitten-read 0.0.11 (arm64)";
+    $("about-rust-ver").textContent = v.rust || "kitten-read 0.0.12 (arm64)";
     const eng = state.engine || {};
     const hw = eng.hardware || {};
     const probingEng = !!state.engineProbing || !state.hydrated;

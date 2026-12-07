@@ -35,7 +35,7 @@ MAX_DOC_BYTES = 25 * 1024 * 1024
 MAX_REDIRECTS = 5
 FETCH_TIMEOUT_S = 10.0
 
-USER_AGENT = "KittenReader/0.0.11 (macOS local text-to-speech reader; +https://github.com/33storion-collap/KittenReader)"
+USER_AGENT = "KittenReader/0.0.12 (macOS local text-to-speech reader; +https://github.com/33storion-collap/KittenReader)"
 
 TRACKING_PARAMS = {
     "fbclid", "gclid", "dclid", "yclid", "msclkid", "mc_cid", "mc_eid",
@@ -201,8 +201,11 @@ def _clean_article_text(text: str, aggressive: bool = True, strip_credits: bool 
             continue
         if STANDALONE_NOISE_LINE_RE.match(line):
             continue
-        # Drop isolated symbolic/breadcrumb/counter lines like "· · ·", "1 / 12", "|", "»"
-        if re.fullmatch(r"[\W\d_/|·•»«–—-]+", line):
+        # Drop isolated symbolic/separator lines without letters or digits (e.g. "· · ·", "|", "»").
+        if re.fullmatch(r"[\W_]+", line):
+            continue
+        # Drop isolated web pagination counters like "1 / 12" only during aggressive web cleaning.
+        if aggressive and re.fullmatch(r"\d+\s*/\s*\d+", line):
             continue
         if aggressive:
             # Drop short pure UI/navigation fragments without punctuation if repeated
@@ -579,13 +582,37 @@ def _repair_line_wraps(text: str) -> str:
     return "\n\n".join(fixed).strip()
 
 
+def _decode_text_bytes(raw: bytes) -> str:
+    """Decode TXT/MD bytes with BOM detection (UTF-8/16/32) and NUL-byte rejection."""
+    if raw.startswith((b"\xff\xfe\x00\x00", b"\x00\x00\xfe\xff")):
+        try:
+            txt = raw.decode("utf-32")
+        except UnicodeDecodeError as exc:
+            raise ValueError("Textdatei hat eine ungültige UTF-32-Kodierung.") from exc
+    elif raw.startswith((b"\xff\xfe", b"\xfe\xff")):
+        try:
+            txt = raw.decode("utf-16")
+        except UnicodeDecodeError as exc:
+            raise ValueError("Textdatei hat eine ungültige UTF-16-Kodierung.") from exc
+    elif raw.startswith(b"\xef\xbb\xbf"):
+        try:
+            txt = raw.decode("utf-8-sig")
+        except UnicodeDecodeError:
+            txt = raw[3:].decode("latin-1", errors="replace")
+    else:
+        try:
+            txt = raw.decode("utf-8")
+        except UnicodeDecodeError:
+            txt = raw.decode("latin-1", errors="replace")
+    if "\x00" in txt:
+        raise ValueError("Datei enthält ungültige Binär- oder Nullbytes (keine lesbare Textdatei).")
+    return txt
+
+
 def _import_markdown(path: str) -> dict:
     with open(path, "rb") as f:
         raw = f.read(MAX_DOC_BYTES)
-    try:
-        txt = raw.decode("utf-8")
-    except UnicodeDecodeError:
-        txt = raw.decode("latin-1", errors="replace")
+    txt = _decode_text_bytes(raw)
 
     # Strip YAML frontmatter
     txt = re.sub(r"\A---\s*\n.*?\n---\s*\n", "", txt, flags=re.S)
@@ -641,10 +668,7 @@ def _import_markdown(path: str) -> dict:
 def _import_txt(path: str) -> dict:
     with open(path, "rb") as f:
         raw = f.read(MAX_DOC_BYTES)
-    try:
-        txt = raw.decode("utf-8")
-    except UnicodeDecodeError:
-        txt = raw.decode("latin-1", errors="replace")
+    txt = _decode_text_bytes(raw)
     body = _clean_article_text(_repair_line_wraps(txt), aggressive=False)
     if not body:
         raise ValueError("Textdatei ist leer.")

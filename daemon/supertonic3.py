@@ -48,8 +48,8 @@ _EMOJI_RE = re.compile(
     flags=re.UNICODE,
 )
 
-_DE_CURRENCY_RE = re.compile(r"\b(\d{1,6})(?:,(\d{1,2}))?\s*€")
-_EN_CURRENCY_RE = re.compile(r"\$(\d{1,6})(?:\.(\d{1,2}))?\b")
+_DE_CURRENCY_RE = re.compile(r"(?<![\d.])(\d{1,3}(?:\.\d{3})+|\d{1,6})(?:,(\d{1,2}))?\s*€")
+_EN_CURRENCY_RE = re.compile(r"\$(\d{1,3}(?:,\d{3})+|\d{1,6})(?:\.(\d{1,2}))?(?!\d|,\d)")
 _PERCENT_RE = re.compile(r"(\d+(?:[.,]\d+)?)\s*%")
 _DE_ABBREV_MAP = [
     (re.compile(r"\bbzw\.", re.IGNORECASE), "beziehungsweise"),
@@ -112,7 +112,8 @@ def _normalize_text(text: str, lang: str) -> str:
     # Targeted currency / symbol / abbreviation normalization (fixes 199,50 € & bzw. on German).
     if lang == "de":
         def _rep_eur(m: re.Match) -> str:
-            euros = _num_to_words(int(m.group(1)), "de")
+            val = int(m.group(1).replace(".", ""))
+            euros = "ein" if val == 1 else _num_to_words(val, "de")
             cents = m.group(2)
             if cents is not None:
                 c_val = int(cents.ljust(2, "0"))
@@ -126,13 +127,15 @@ def _normalize_text(text: str, lang: str) -> str:
             t = pat.sub(rep, t)
     elif lang == "en":
         def _rep_usd(m: re.Match) -> str:
-            dollars = _num_to_words(int(m.group(1)), "en")
+            val = int(m.group(1).replace(",", ""))
+            dollars = _num_to_words(val, "en")
+            unit = "dollar" if val == 1 else "dollars"
             cents = m.group(2)
             if cents is not None:
                 c_val = int(cents.ljust(2, "0"))
                 if c_val > 0:
-                    return f"{dollars} dollars {_num_to_words(c_val, 'en')}"
-            return f"{dollars} dollars"
+                    return f"{dollars} {unit} {_num_to_words(c_val, 'en')}"
+            return f"{dollars} {unit}"
 
         t = _EN_CURRENCY_RE.sub(_rep_usd, t)
         t = _PERCENT_RE.sub(r"\1 percent", t)
@@ -158,21 +161,59 @@ def _normalize_text(text: str, lang: str) -> str:
     return f"<{eff_lang}>{t}</{eff_lang}>"
 
 
+def _split_by_words(text: str, max_len: int) -> list[str]:
+    out: list[str] = []
+    cur = ""
+    for word in text.split():
+        if len(word) > max_len:
+            if cur:
+                out.append(cur)
+                cur = ""
+            for i in range(0, len(word), max_len):
+                out.append(word[i : i + max_len])
+            continue
+        if not cur:
+            cur = word
+        elif len(cur) + 1 + len(word) <= max_len:
+            cur = f"{cur} {word}"
+        else:
+            out.append(cur)
+            cur = word
+    if cur:
+        out.append(cur)
+    return out
+
+
 def _split_long_chunk(text: str, max_len: int = 260) -> list[str]:
     text = text.strip()
     if len(text) <= max_len:
         return [text] if text else []
-    parts = re.split(r"(?<=[.!?;:])\s+", text)
+    raw_parts = re.split(r"(?<=[.!?;:])\s+", text)
+    parts: list[str] = []
+    for p in raw_parts:
+        p = p.strip()
+        if not p:
+            continue
+        if len(p) <= max_len:
+            parts.append(p)
+        else:
+            for cl in re.split(r"(?<=[,–—])\s+", p):
+                cl = cl.strip()
+                if not cl:
+                    continue
+                if len(cl) <= max_len:
+                    parts.append(cl)
+                else:
+                    parts.extend(_split_by_words(cl, max_len))
     chunks: list[str] = []
     cur = ""
     for p in parts:
-        if not p:
-            continue
-        if len(cur) + len(p) + 1 <= max_len:
-            cur = f"{cur} {p}".strip() if cur else p
+        if not cur:
+            cur = p
+        elif len(cur) + len(p) + 1 <= max_len:
+            cur = f"{cur} {p}"
         else:
-            if cur:
-                chunks.append(cur)
+            chunks.append(cur)
             cur = p
     if cur:
         chunks.append(cur)

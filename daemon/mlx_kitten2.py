@@ -37,15 +37,42 @@ def _has_expression_tag(text: str) -> bool:
     return bool(_EXPR_RE.search(text or ""))
 
 
+def _split_by_words(text: str, max_chars: int) -> list[str]:
+    out: list[str] = []
+    cur = ""
+    for word in text.split():
+        if len(word) > max_chars:
+            if cur:
+                out.append(cur)
+                cur = ""
+            for i in range(0, len(word), max_chars):
+                out.append(word[i : i + max_chars])
+            continue
+        if not cur:
+            cur = word
+        elif len(cur) + 1 + len(word) <= max_chars:
+            cur = f"{cur} {word}"
+        else:
+            out.append(cur)
+            cur = word
+    if cur:
+        out.append(cur)
+    return out
+
+
 def _split_long_sentence(sent: str, max_chars: int) -> list[str]:
     if len(sent) <= max_chars:
         return [sent]
     clauses = re.split(r"(?<=[,;:–—])\s+", sent)
-    if len(clauses) == 1:
-        return [sent]
+    pieces: list[str] = []
+    for cl in clauses:
+        if len(cl) <= max_chars:
+            pieces.append(cl)
+        else:
+            pieces.extend(_split_by_words(cl, max_chars))
     out: list[str] = []
     cur = ""
-    for cl in clauses:
+    for cl in pieces:
         if not cur:
             cur = cl
         elif len(cur) + 1 + len(cl) <= max_chars:
@@ -79,7 +106,7 @@ def _split_for_synthesis(text: str, max_chars: int = 380, min_chars: int = 130) 
             chunks.append(cur)
             cur = sent
     if cur:
-        if chunks and len(cur) < min_chars and len(chunks[-1]) + 1 + len(cur) <= max_chars + 60:
+        if chunks and len(cur) < min_chars and len(chunks[-1]) + 1 + len(cur) <= max_chars:
             chunks[-1] = f"{chunks[-1]} {cur}"
         else:
             chunks.append(cur)
@@ -134,6 +161,11 @@ ADVANCED_OPTIONS = {
     "use_emotion": None,
     "seed": None,
 }
+
+
+def _file_fingerprint(path: str) -> tuple[int, int]:
+    st = os.stat(path)
+    return (st.st_mtime_ns, st.st_size)
 
 
 def _file_sha256(path: str) -> str:
@@ -271,9 +303,10 @@ class PureMLXS3Codec:
         return toks
 
     def reference_conditioning(self, wav_path: str, normalize_ref: bool = False) -> dict[str, mx.array]:
-        spath = str(wav_path)
+        spath = os.path.realpath(str(wav_path))
         norm = bool(normalize_ref)
-        cache_key = (spath, norm)
+        fp_stat = _file_fingerprint(spath)
+        cache_key = (spath, fp_stat, norm)
         if cache_key in self._ref_cache:
             return self._ref_cache[cache_key]
 
@@ -284,6 +317,8 @@ class PureMLXS3Codec:
             with np.load(fp) as z:
                 ref = {k: mx.array(np.array(z[k])) for k in z.files}
             mx.eval(ref)
+            for old_k in [k for k in self._ref_cache if len(k) == 3 and k[0] == spath and k[2] == norm and k[1] != fp_stat]:
+                self._ref_cache.pop(old_k, None)
             self._ref_cache[cache_key] = ref
             return ref
 
@@ -325,6 +360,8 @@ class PureMLXS3Codec:
         tmp = f"{fp}.{os.getpid()}.tmp.npz"
         np.savez(tmp, **save_dict)
         os.replace(tmp, fp)
+        for old_k in [k for k in self._ref_cache if len(k) == 3 and k[0] == spath and k[2] == norm and k[1] != fp_stat]:
+            self._ref_cache.pop(old_k, None)
         self._ref_cache[cache_key] = ref
         return ref
 
@@ -473,13 +510,22 @@ class PureMLXKitten2:
         if reference is not None:
             if not os.path.isfile(reference):
                 raise FileNotFoundError(f"Referenz-Audio nicht gefunden: {reference}")
-            key = ("clone", os.path.realpath(reference), reference_text, norm)
+            real_ref = os.path.realpath(reference)
+            fp_stat = _file_fingerprint(real_ref)
+            explicit_text = reference_text.strip() if isinstance(reference_text, str) and reference_text.strip() else None
+            eff_lang = None if explicit_text else (getattr(self.transcriber, "current_lang", None) or "en")
+            key = ("clone", real_ref, fp_stat, explicit_text, eff_lang, norm)
             if key not in self._reference_cache:
-                transcript = reference_text
-                if not (transcript and transcript.strip()):
+                transcript = explicit_text
+                if not transcript:
                     transcript = self.transcriber(reference)
                     if not (transcript and transcript.strip()):
                         raise ValueError(f"Keine Sprache im Referenz-Audio erkannt: {reference}")
+                for old_k in [
+                    k for k in self._reference_cache
+                    if isinstance(k, tuple) and len(k) >= 3 and k[:2] == ("clone", real_ref) and k[2] != fp_stat
+                ]:
+                    self._reference_cache.pop(old_k, None)
                 self._reference_cache[key] = self._build_reference(
                     embedding=self._cached_speaker_embedding(reference),
                     reference_tokens=self.codec.encode_reference(reference),
@@ -617,8 +663,11 @@ class PureMLXKitten2:
         settings = dict(self.decode_presets[preset or self.default_preset])
         chunks, emotion_ids = self._prepare_chunks(text, normalize=normalize, options=options)
 
-        for ch_idx, ch in enumerate(chunks):
-            is_last_chunk = (ch_idx == len(chunks) - 1)
+        gap_samples = max(0, int(round(float(options["chunk_gap_s"]) * self.sample_rate)))
+        gap = np.zeros(gap_samples, dtype=np.float32) if gap_samples > 0 else None
+        pending: np.ndarray | None = None
+
+        for ch in chunks:
             budget = self._chunk_budget(ch, max_new_tokens, single_chunk=(len(chunks) == 1))
             prompt = build_generation_prompt(
                 self.token_map,
@@ -628,5 +677,14 @@ class PureMLXKitten2:
             )
             audio_ids = self.model.generate_tokens(prompt, ref["embedding"], settings, budget, options)
             wav = self.codec.decode(ref["conditioning"], audio_ids)
-            if wav is not None and wav.size > 0:
-                yield wav, is_last_chunk
+            if wav is None or wav.size == 0:
+                continue
+            wav_f32 = np.asarray(wav, dtype=np.float32)
+            if pending is not None:
+                out_blk = np.concatenate((pending, gap)) if gap is not None else pending
+                yield out_blk, False
+            pending = wav_f32
+
+        if pending is None:
+            raise RuntimeError("Modell hat keine Audio-Tokens erzeugt.")
+        yield pending, True

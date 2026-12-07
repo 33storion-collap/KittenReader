@@ -15,7 +15,7 @@
 #include <sys/un.h>
 #include <unistd.h>
 
-static NSString *const kAppVersion         = @"0.0.11";
+static NSString *const kAppVersion         = @"0.0.12";
 static NSString *const kUILangKey          = @"KittenUILang";
 static NSString *const kAppearanceKey      = @"KittenAppearance";
 static NSString *const kThemeKey           = @"KittenTheme";          // smokyFire | pineEmber | obsidianPlum

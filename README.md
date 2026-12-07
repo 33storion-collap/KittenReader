@@ -6,7 +6,7 @@
     Built for fast everyday use with a focus on low memory and power consumption.
   </p>
   <p>
-    <a href="https://github.com/33storion-collap/KittenReader/releases"><img src="https://img.shields.io/badge/version-0.0.11%20(beta)-FF9408?style=flat-square&labelColor=18120D" alt="Version 0.0.11 beta"></a>
+    <a href="https://github.com/33storion-collap/KittenReader/releases"><img src="https://img.shields.io/badge/version-0.0.12%20(beta)-FF9408?style=flat-square&labelColor=18120D" alt="Version 0.0.12 beta"></a>
     <img src="https://img.shields.io/badge/macOS-14%2B%20Apple%20Silicon-221A13?style=flat-square&labelColor=18120D" alt="macOS 14+ Apple Silicon">
     <img src="https://img.shields.io/badge/TTS-Local%20(ONNX%20%26%20MLX)-221A13?style=flat-square&labelColor=18120D" alt="Local TTS (ONNX and MLX)">
     <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-221A13?style=flat-square&labelColor=18120D" alt="MIT License"></a>
@@ -116,8 +116,8 @@ Language menus update automatically whenever a model is loaded or switched, show
 
 Download the latest Apple Silicon package from [GitHub Releases](https://github.com/33storion-collap/KittenReader/releases):
 
-1. **DMG installer** (`KittenReader-0.0.11-arm64.dmg`): Open the disk image and drag `KittenReader.app` into **Applications**.
-   **ZIP archive** (`KittenReader-0.0.11-arm64.zip`): Extract and move `KittenReader.app` into **Applications**.
+1. **DMG installer** (`KittenReader-0.0.12-arm64.dmg`): Open the disk image and drag `KittenReader.app` into **Applications**.
+   **ZIP archive** (`KittenReader-0.0.12-arm64.zip`): Extract and move `KittenReader.app` into **Applications**.
 2. **First launch:** Packages from this repository are **ad-hoc signed and not Apple-notarized**. If macOS Gatekeeper warns on first launch, allow the app under **System Settings -> Privacy & Security -> Open Anyway** ([Apple Support](https://support.apple.com/en-us/102445)).
 
 *(In-app updates verify SHA-256 checksums automatically. A `SHA256SUMS.txt` file is also attached to each release if you want to verify the initial download manually.)*

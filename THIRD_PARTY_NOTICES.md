@@ -8,7 +8,7 @@ The root [MIT License](LICENSE) covers **KittenReader's own source code** only. 
 
 | Component | Version | License | Freely MIT? | Role |
 | --- | --- | --- | --- | --- |
-| **KittenReader source code** | `0.0.11` | **MIT** | Yes | Native macOS app, UI, Rust CLI & daemon |
+| **KittenReader source code** | `0.0.12` | **MIT** | Yes | Native macOS app, UI, Rust CLI & daemon |
 | [Apple MLX](https://github.com/ml-explore/mlx) (`mlx`, `mlx-metal`) | `0.32.5` | **MIT** | Yes | Apple Silicon GPU backend |
 | [ONNX Runtime](https://github.com/microsoft/onnxruntime) | `1.32.0` | **MIT** | Yes | CPU inference backend |
 | [KittenML](https://github.com/KittenML) (`kittenml`) & bundled [Nano model](https://huggingface.co/KittenML/kitten-tts-2-nano) | `0.9.8` | **Apache-2.0** | No (permissive, patent/notice terms) | Default offline DE/EN TTS ([License](licenses/KittenML-Apache-2.0.txt) · [Checksums](scripts/nano-model.json)) |
