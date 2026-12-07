@@ -14,7 +14,7 @@
 - **Instant stop & daemon stability:** Aborting multi-chunk Pure-MLX playback stops synthesis immediately instead of blocking subsequent requests; model errors no longer disrupt streaming workers and `HF_HUB_OFFLINE=1` is preserved.
 - **ONNX profile selection & loading:** Identifies Nano vs. Mini via model metadata instead of parent folder names, eliminating redundant file lookups and double loads of corrupted weights.
 - **Pure-MLX streaming & voice references:** Enforces the reference cache limit during streaming, reloads overwritten or language-switched voice-cloning samples, and aligns inter-chunk gaps, completion markers and word timings with WAV export.
-- **Text splitting, currency & TXT/Markdown import:** Splits long unpunctuated paragraphs cleanly at word boundaries, normalizes thousands-separated USD/EUR amounts (`$1,000.50`, `1.000,50 €`), preserves standalone numeric lines (`2026`, `12345`), and decodes UTF-16/UTF-32 BOM files cleanly without NUL bytes.
+- **Text splitting, currency & TXT/Markdown import:** Splits long unpunctuated paragraphs cleanly at word boundaries, normalizes thousands-separated USD/EUR amounts (`$1,000.50`, `1.000,50 €`), preserves standalone numeric lines (`2026`, `12345`), decodes UTF-16/UTF-32 BOM files cleanly without NUL bytes, and rejects oversized TXT/Markdown files (`> 25 MB`) instead of silently truncating them.
 
 #### Downloads
 
@@ -45,7 +45,7 @@
 - **Stopp & Daemon-Stabilität verbessert:** Abbrüche bei mehrteiliger Pure-MLX-Wiedergabe beenden die Synthese sofort statt Folgeaufträge zu blockieren; Modellfehler hindern Streaming-Worker nicht mehr und `HF_HUB_OFFLINE=1` bleibt erhalten.
 - **ONNX-Profilwahl & Ladeverhalten:** Erkennt Nano vs. Mini über Modellmetadaten statt übergeordneter Ordnernamen, vermeidet doppelte Dateisuchen sowie zweifaches Laden defekter Gewichte.
 - **Pure-MLX-Streaming & Stimmreferenzen:** Begrenzt den Referenz-Cache auch beim Streaming, lädt überschriebene oder sprachgewechselte Voice-Cloning-Samples neu und gleicht Pausen, Abschlussmarkierungen sowie Wortzeiten an den WAV-Export an.
-- **Textaufteilung, Währungen & TXT-/Markdown-Import:** Teilt lange Absätze ohne Satzzeichen an Wortgrenzen, normalisiert USD-/EUR-Beträge mit Tausendertrennzeichen (`$1,000.50`, `1.000,50 €`), erhält alleinstehende Zahlenzeilen (`2026`, `12345`) und dekodiert UTF-16-/UTF-32-BOM-Dateien sauber ohne Nullbytes.
+- **Textaufteilung, Währungen & TXT-/Markdown-Import:** Teilt lange Absätze ohne Satzzeichen an Wortgrenzen, normalisiert USD-/EUR-Beträge mit Tausendertrennzeichen (`$1,000.50`, `1.000,50 €`), erhält alleinstehende Zahlenzeilen (`2026`, `12345`), dekodiert UTF-16-/UTF-32-BOM-Dateien sauber ohne Nullbytes und lehnt zu große TXT-/Markdown-Dateien (`> 25 MB`) sauber ab statt still abzuschneiden.
 
 #### Downloads
 

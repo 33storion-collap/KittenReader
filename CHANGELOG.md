@@ -18,7 +18,7 @@ Closed beta update for Apple Silicon (`macOS 14.0+`, `arm64`).
 - **Improved stop & daemon stability:** Aborting multi-chunk Pure-MLX playback stops synthesis immediately instead of blocking subsequent requests; model errors no longer disrupt streaming workers.
 - **ONNX profile selection & loading:** Identifies Nano vs. Mini via model metadata instead of parent folder names, avoiding redundant file lookups and double loads of corrupted weights.
 - **Pure-MLX streaming & voice references:** Enforces the reference cache limit during streaming, reloads overwritten or language-switched voice-cloning samples, and aligns inter-chunk gaps, completion markers and word timings with WAV export.
-- **Text splitting, currency & TXT/Markdown import:** Splits long unpunctuated paragraphs at word boundaries, normalizes thousands-separated USD/EUR amounts (`$1,000.50`, `1.000,50 €`), preserves standalone numeric lines (`2026`, `12345`), and decodes UTF-16/UTF-32 BOM files cleanly without NUL bytes.
+- **Text splitting, currency & TXT/Markdown import:** Splits long unpunctuated paragraphs at word boundaries, normalizes thousands-separated USD/EUR amounts (`$1,000.50`, `1.000,50 €`), preserves standalone numeric lines (`2026`, `12345`), decodes UTF-16/UTF-32 BOM files cleanly without NUL bytes, and rejects oversized TXT/Markdown files (`> 25 MB`) instead of silently truncating them.
 
 ## [0.0.11] - 2026-12-06
 

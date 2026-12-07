@@ -502,6 +502,22 @@ class DocumentTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 doc_import.import_file(str(bin_p))
 
+            # Oversized TXT and Markdown files are rejected instead of silently truncated.
+            orig_max = doc_import.MAX_DOC_BYTES
+            try:
+                doc_import.MAX_DOC_BYTES = 64
+                for ext in ("txt", "md"):
+                    ok_p = Path(folder) / f"exact.{ext}"
+                    ok_p.write_text("A" * 64, encoding="utf-8")
+                    self.assertEqual(doc_import.import_file(str(ok_p))["chapters"][0]["text"], "A" * 64)
+
+                    big_p = Path(folder) / f"too_big.{ext}"
+                    big_p.write_text("A" * 65, encoding="utf-8")
+                    with self.assertRaises(ValueError):
+                        doc_import.import_file(str(big_p))
+            finally:
+                doc_import.MAX_DOC_BYTES = orig_max
+
     def test_supertonic_splitting_and_currency_thousands_normalization(self):
         import supertonic3
 

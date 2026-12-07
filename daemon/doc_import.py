@@ -609,9 +609,19 @@ def _decode_text_bytes(raw: bytes) -> str:
     return txt
 
 
-def _import_markdown(path: str) -> dict:
+def _read_bounded_doc_bytes(path: str, label: str) -> bytes:
+    limit_mb = max(1, MAX_DOC_BYTES // (1024 * 1024))
+    if os.path.getsize(path) > MAX_DOC_BYTES:
+        raise ValueError(f"{label} ist zu groß (> {limit_mb} MB).")
     with open(path, "rb") as f:
-        raw = f.read(MAX_DOC_BYTES)
+        raw = f.read(MAX_DOC_BYTES + 1)
+    if len(raw) > MAX_DOC_BYTES:
+        raise ValueError(f"{label} ist zu groß (> {limit_mb} MB).")
+    return raw
+
+
+def _import_markdown(path: str) -> dict:
+    raw = _read_bounded_doc_bytes(path, "Markdown-Datei")
     txt = _decode_text_bytes(raw)
 
     # Strip YAML frontmatter
@@ -666,8 +676,7 @@ def _import_markdown(path: str) -> dict:
 
 
 def _import_txt(path: str) -> dict:
-    with open(path, "rb") as f:
-        raw = f.read(MAX_DOC_BYTES)
+    raw = _read_bounded_doc_bytes(path, "Textdatei")
     txt = _decode_text_bytes(raw)
     body = _clean_article_text(_repair_line_wraps(txt), aggressive=False)
     if not body:
